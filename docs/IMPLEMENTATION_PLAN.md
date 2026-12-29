@@ -169,12 +169,12 @@ Task 0.1 confirms that this set builds together, and that each license matches i
 
 **Produces:** an app named Ratatosk that shows an empty dark screen, and the build commands in section 3.
 
-- [ ] Test `LaunchTest.launches`: `MainActivity` reaches `RESUMED`.
-- [ ] Test `ManifestTest.asksForNoPermissions`: the installed package requests nothing except AndroidX's own `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
-- [ ] Set `minSdk 33`, `targetSdk 36`, `compileSdk 37`, `versionCode` from `GITHUB_RUN_NUMBER` (default 1), R8 shrinking on for release, `allowBackup=false`.
-- [ ] Release signing reads `RATATOSK_KEYSTORE`, `RATATOSK_KEYSTORE_PASSWORD` and `RATATOSK_KEY_PASSWORD` from the environment. If they are missing, the release build is unsigned; it never falls back to the debug key.
-- [ ] `.gitignore` covers `*.jks`, `*.keystore`, `*.p12`, `local.properties` and build folders.
-- [ ] Add jsoup, PdfBox-Android and Telephoto, call each once from a debug screen, run `assembleRelease` and record the APK size here. Leave out PdfBox's Bouncy Castle dependencies; password-protected PDFs are refused (task 1.6). **If the APK is over 8 MB, stop and tell Tim**, since that leaves little room under Q6.
+- [x] Test `LaunchTest.launches`: `MainActivity` reaches `RESUMED`.
+- [x] Test `ManifestTest.asksForNoPermissions`: the installed package requests nothing except AndroidX's own `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
+- [x] Set `minSdk 33`, `targetSdk 36`, `compileSdk 37.1` (needed by Compose 2026.12.00), `versionCode` from `GITHUB_RUN_NUMBER` (default 1), R8 shrinking on for release, `allowBackup=false`.
+- [x] Release signing reads `RATATOSK_KEYSTORE`, `RATATOSK_KEYSTORE_PASSWORD` and `RATATOSK_KEY_PASSWORD` from the environment. If they are missing, the release build is unsigned; it never falls back to the debug key.
+- [x] `.gitignore` covers `*.jks`, `*.keystore`, `*.p12`, `local.properties` and build folders.
+- [x] Add jsoup, PdfBox-Android and Telephoto, call each once from a debug screen, run `assembleRelease` and record the APK size here. Leave out PdfBox's Bouncy Castle dependencies; password-protected PDFs are refused (task 1.6). **If the APK is over 8 MB, stop and tell Tim**, since that leaves little room under Q6. *Result, 2026-12-29: 1.2 MB empty, 3.6 MB with all three. R8 needs `-dontwarn org.bouncycastle.**` and `-dontwarn com.gemalto.jp2.**` once PdfBox-Android is added.*
 
 ### Task 0.2: Checks on every push and pull request
 
