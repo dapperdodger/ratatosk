@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#121416</color>
+    <color name="acorn">#D9923B</color>
+    <color name="acorn_cap">#7A4A21</color>
+    <style name="Theme.Ratatosk" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+    </style>
+</resources>
