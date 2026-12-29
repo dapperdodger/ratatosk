@@ -180,10 +180,10 @@ Task 0.1 confirms that this set builds together, and that each license matches i
 
 **Files:** `.github/workflows/build.yml`
 
-- [ ] Job `check`: JDK 17, then `assembleDebug lintDebug testDebugUnitTest`.
-- [ ] Job `emulator`: API 33, x86_64, KVM on, then `connectedDebugAndroidTest`.
-- [ ] Default workflow permission is `contents: read`. Third-party actions are pinned to a commit.
-- [ ] Prove the gate: on a branch, add a failing test, push, and confirm the run is red. Remove it and confirm it turns green.
+- [x] Job `check`: JDK 17, then `assembleDebug lintDebug testDebugUnitTest`.
+- [x] Job `emulator`: API 33, x86_64, KVM on, then `connectedDebugAndroidTest`.
+- [x] Default workflow permission is `contents: read`. Third-party actions are pinned to a commit.
+- [x] Prove the gate: on a branch, add a failing test, push, and confirm the run is red. Remove it and confirm it turns green.
 
 ### Task 0.3: Signed test builds
 
