@@ -189,27 +189,23 @@ Task 0.1 confirms that this set builds together, and that each license matches i
 
 **Files:** `.github/workflows/build.yml`, `docs/RELEASING.md`
 
-- [ ] Tim creates the key and types the password when asked. It is never written into chat or a file in the repo:
+- [x] Tim creates the key and types the password when asked. It is never written into chat or a file in the repo. The command is in `docs/RELEASING.md`.
 
-  ```powershell
-  keytool -genkeypair -v -keystore "$HOME\ratatosk.jks" -alias ratatosk -keyalg RSA -keysize 4096 -validity 10000
-  ```
-
-- [ ] Tim stores the keystore (base64) and passwords as GitHub Actions secrets, using the steps in `docs/RELEASING.md`, and backs up the file somewhere other than GitHub.
-- [ ] Job `publish`: needs `check` and `emulator`, runs only on pushes to `main`, has `contents: write`. It builds the release APK, verifies its signature with `apksigner`, and fails if the APK is over 10 MB.
-- [ ] Before publishing, install the release APK on an emulator, launch it, and fail if the process isn't running after 10 seconds. This catches faults that only R8 shrinking causes.
+- [x] Tim stores the keystore (base64) and passwords as GitHub Actions secrets, using the steps in `docs/RELEASING.md`, and backs up the file somewhere other than GitHub.
+- [x] Job `publish`: needs `check` and `emulator`, runs only on pushes to `main`, has `contents: write`. It builds the release APK, verifies its signature with `apksigner`, and fails if the APK is over 10 MB.
+- [x] Before publishing, install the release APK on an emulator, launch it, and fail if the process isn't running after 10 seconds. This catches faults that only R8 shrinking causes.
 - [ ] From the second build on, install the previous published APK first and then the new one over it. Fail if the install is refused.
-- [ ] Publish as a GitHub pre-release tagged `build-<run number>`, titled "Test build".
+- [x] Publish as a GitHub pre-release tagged `build-<run number>`, titled "Test build".
 - [ ] **Thor:** install build 1, then build 2 over it.
 
 ### Task 0.4: Spikes on the Thor
 
 Throwaway code on `spike/*` branches, never merged. Findings go in `docs/thor/spikes.md`.
 
-- [ ] **S1, bottom screen.** Try in this order, and stop at the first that survives sleep, starting a game and reopening the app: (a) AYN's own setting for which screen an app opens on; (b) `ActivityOptions.setLaunchDisplayId`. Record display IDs, sizes and the density of each screen.
-- [ ] **S2, controller and focus.** With AYN's focus lock on and off, and with the window normal and set to `FLAG_NOT_FOCUSABLE`: log which buttons reach the app, whether touching the app pauses or takes the controller from the game, and whether the keyboard can still open for search.
-- [ ] **S4, large maps.** Show generated 10,000 × 10,000 PNG and JPEG files with Telephoto while a demanding game runs. Record memory use and whether the game survives. Also confirm that Telephoto can open a local file, restore zoom and center, and convert between image and screen coordinates. If any is missing, try ZoomImage and check its license.
-- [ ] Update G1, N6 and Q5 in the requirements if the results change them, and get Tim's agreement before milestone 1.
+- [x] **S1, bottom screen.** Try in this order, and stop at the first that survives sleep, starting a game and reopening the app: (a) AYN's own setting for which screen an app opens on; (b) `ActivityOptions.setLaunchDisplayId`. Record display IDs, sizes and the density of each screen.
+- [x] **S2, controller and focus.** With AYN's focus lock on and off, and with the window normal and set to `FLAG_NOT_FOCUSABLE`: log which buttons reach the app, whether touching the app pauses or takes the controller from the game, and whether the keyboard can still open for search.
+- [x] **S4, large maps.** Show generated 10,000 × 10,000 PNG and JPEG files with Telephoto while a demanding game runs. Record memory use and whether the game survives. Also confirm that Telephoto can open a local file, restore zoom and center, and convert between image and screen coordinates. If any is missing, try ZoomImage and check its license.
+- [x] Update G1, N6 and Q5 in the requirements if the results change them, and get Tim's agreement before milestone 1.
 
 S3 (sites in a web view) runs at the start of milestone 3.
 
@@ -335,7 +331,7 @@ object HtmlCleaner { fun clean(html: String, images: Map<String, String> = empty
 
 **Files:** `ui/Screens.kt` (only if S1 needs it), `docs/thor/stage1.md`
 
-- [ ] Apply the S1 result. If AYN's setting is enough, add no code; put the steps in the README.
+- [ ] S1 found that AYN's setting is enough. Add no code; put the steps in the README.
 - [ ] Emulator test `opensTwoMegabyteGuide`: the first line is visible within 5 seconds. This is generous because emulators are slow; it only catches serious slowdowns.
 - [ ] **Thor:** the manual checklist, then Q1 to Q3 with a release build. If Q1 is missed, add a baseline profile and measure again.
 
@@ -401,7 +397,7 @@ Try these in order, and use the first that passes the reliability check:
 **Files:** `navigate/PadScroll.kt`, `docs/thor/stage2.md`
 
 - [ ] Limit this to what S2 found possible. When the app has focus: stick and D-pad up/down scroll, L1 and R1 go to the previous and next chapter, and B goes back.
-- [ ] If S2 shows that a non-focusable window keeps the game's controls working, use it on dual-screen devices and make the window focusable only while typing.
+- [ ] Keep the window normal. S2 found that touching it doesn't take the game's controls, and that a non-focusable window can't open the keyboard. On the Thor, check that the keyboard opens for search, and whether any controller input arrives with focus lock off. If none does, drop controller scrolling.
 - [ ] Unit test `stickDeadZone`: values under 0.2 do nothing. Emulator test `dpadScrolls`.
 - [ ] **Thor:** the manual checklist, both ways round with AYN's focus lock.
 

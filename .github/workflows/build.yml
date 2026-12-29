@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # Builds of main always finish, so that each one can be published.
+  # A build of main is never cut short. If several are waiting, GitHub runs only the newest.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
@@ -66,8 +66,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - id: key
         name: Look for the signing key
@@ -98,14 +96,13 @@ jobs:
           mkdir -p dist && cp app/build/outputs/apk/release/app-release.apk dist/Ratatosk.apk
       - if: steps.key.outputs.ready
         name: Check the signature and size
-        run: |
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs dist/Ratatosk.apk
-          size=$(stat -c %s dist/Ratatosk.apk); echo "APK size: $size bytes"
-          [ "$size" -lt 10000000 ] || { echo "::error::The APK is over 10 MB."; exit 1; }
+        run: bash .github/scripts/check-apk.sh dist/Ratatosk.apk
       - if: steps.key.outputs.ready
         name: Get the previous test build
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          previous=$(gh release list -R "$GITHUB_REPOSITORY" --json tagName --jq '[.[].tagName | select(startswith("build-"))][0] // ""')
+          previous=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 --json tagName \
+            --jq '[.[].tagName | select(test("^build-[0-9]+$")) | ltrimstr("build-") | tonumber] | max // empty | "build-\(.)"')
           [ -z "$previous" ] || gh release download "$previous" -R "$GITHUB_REPOSITORY" -p Ratatosk.apk -D previous
       - if: steps.key.outputs.ready
         name: Let the emulator use hardware acceleration
@@ -123,6 +120,7 @@ jobs:
           script: bash .github/scripts/smoke.sh
       - if: steps.key.outputs.ready
         name: Publish
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release create "build-$GITHUB_RUN_NUMBER" dist/Ratatosk.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --prerelease --title "Test build $GITHUB_RUN_NUMBER" \

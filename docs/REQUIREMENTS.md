@@ -1,6 +1,6 @@
 # Ratatosk requirements
 
-Status: **approved by Tim on 2026-12-29**
+Status: **approved by Tim on 2026-12-29**. G1 and N6 were updated the same day after the [Thor tests](thor/spikes.md).
 
 Items marked **[P]** were Claude's proposals, accepted when Tim approved this document. Everything else comes from [BRIEF.md](BRIEF.md) or a decision Tim made.
 
@@ -68,7 +68,7 @@ Every feature is judged against these. If a feature conflicts with them, the fea
 
 | ID | Requirement |
 |---|---|
-| G1 | On a dual-screen device, the app can open and stay on the bottom screen. The method depends on spike S1. |
+| G1 | On a dual-screen device, the app can open and stay on the bottom screen. People choose the bottom screen once in AYN's own setting for the app icon, and the README explains how. |
 | G2 | Opening the app returns to the last guide at the last position. With no guide yet, it shows one screen: find a guide, or import a file. |
 | G3 | No sign-in, setup wizard or tutorial. |
 | G4 | An About screen has the donation link, the link to Tim's other projects, the license and library credits. Links open in the browser. Donating unlocks nothing, and the app never prompts for it. |
@@ -99,7 +99,7 @@ Every feature is judged against these. If a feature conflicts with them, the fea
 | N3 | Table of contents from HTML headings and from a PDF's own outline. |
 | N4 | Best-effort chapter detection for TXT guides. If nothing reliable is found, the app says so and doesn't show a poor list. |
 | N5 | Add, name, open and delete bookmarks in any guide. |
-| N6 | Scroll with the controller when Ratatosk has controller focus. What is possible while a game is running depends on spike S2. |
+| N6 | Scroll with the controller when Ratatosk has controller focus. This is a bonus, not something to rely on: while a game is running, its buttons and sticks stay with the game. |
 | N7 | Touch scrolling and tapping always work and do not depend on N6. |
 
 ### Stage 3: Saving from the web
