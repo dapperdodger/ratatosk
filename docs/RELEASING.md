@@ -12,10 +12,10 @@ It is stored in two places: a backup you keep, and GitHub Actions secrets. It ne
 
 Run these in PowerShell. Type passwords only when asked.
 
-1. Create the key. Pick a strong password and save it in your password manager. The name and organization questions can be left blank.
+1. Create the key. Pick a strong password and save it in your password manager. `-dname` sets the name in the certificate, which anyone can read from the APK, so keep personal details out of it.
 
    ```powershell
-   keytool -genkeypair -v -keystore "$HOME\ratatosk.jks" -alias ratatosk -keyalg RSA -keysize 4096 -validity 10000
+   keytool -genkeypair -v -keystore "$HOME\ratatosk.jks" -alias ratatosk -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Ratatosk"
    ```
 
 2. Give GitHub the key file.
