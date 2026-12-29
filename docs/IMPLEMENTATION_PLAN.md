@@ -194,7 +194,7 @@ Task 0.1 confirms that this set builds together, and that each license matches i
 - [x] Tim stores the keystore (base64) and passwords as GitHub Actions secrets, using the steps in `docs/RELEASING.md`, and backs up the file somewhere other than GitHub.
 - [x] Job `publish`: needs `check` and `emulator`, runs only on pushes to `main`, has `contents: write`. It builds the release APK, verifies its signature with `apksigner`, and fails if the APK is over 10 MB.
 - [x] Before publishing, install the release APK on an emulator, launch it, and fail if the process isn't running after 10 seconds. This catches faults that only R8 shrinking causes.
-- [ ] From the second build on, install the previous published APK first and then the new one over it. Fail if the install is refused.
+- [x] From the second build on, install the previous published APK first and then the new one over it. Fail if the install is refused.
 - [x] Publish as a GitHub pre-release tagged `build-<run number>`, titled "Test build".
 - [ ] **Thor:** install build 1, then build 2 over it.
 
@@ -248,11 +248,11 @@ class FileStore(root: File) {
 
 **Produces:** `Settings` with `fontSp: Int` (default 14, range 8 to 32), `dark: Boolean` (default true), `wrap: Boolean` (default false), `lastOpened: String?` (`guide:<id>`, and from stage 4 `map:<id>`).
 
-- [ ] Launch opens the last guide. With none, or if it was deleted, open the start screen if the library is empty, otherwise the library.
-- [ ] The start screen has one button, **Import a file**. **Find a guide** joins it in stage 3.
-- [ ] Long-pressing a guide offers Rename and Delete. Delete asks "Delete *title*? Your bookmarks in it will be deleted too."
-- [ ] The About screen shows the version, license and credits. The two links stay hidden while their addresses are empty.
-- [ ] Emulator tests: `emptyLibraryShowsStart`; `deleteAsksFirst`; `everyButtonIsAtLeast48dp`.
+- [x] Launch opens the last guide. With none, or if it was deleted, open the start screen if the library is empty, otherwise the library.
+- [x] The start screen has one button, **Import a file**. **Find a guide** joins it in stage 3.
+- [x] Long-pressing a guide offers Rename and Delete. Delete asks "Delete *title*? Your bookmarks in it will be deleted too."
+- [x] The About screen shows the version, license and credits. The two links stay hidden while their addresses are empty.
+- [x] Emulator tests: `emptyLibraryShowsStart`; `deleteAsksFirst`; `everyButtonIsAtLeast48dp`.
 
 ### Task 1.3: Import
 

@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val Acorn = Color(0xFFD9923B)
-private val Dark = darkColorScheme(primary = Acorn, background = Color(0xFF121416), surface = Color(0xFF121416))
+private val Dark = darkColorScheme(primary = Acorn, onPrimary = Color(0xFF121416), background = Color(0xFF121416), surface = Color(0xFF121416))
 private val Light = lightColorScheme(primary = Color(0xFF7A4A21))
 
 @Composable
