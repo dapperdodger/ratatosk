@@ -50,6 +50,6 @@ Emulator, 2026-12-29 (Android 17): both 10,000 × 10,000 images opened from a lo
 - With the window not focusable, the keyboard did not open.
 - Not known: which results were with focus lock on and which with it off, whether the controller reaches the app with the lock off, and whether the keyboard opens in a normal window. Tim had trouble changing focus in Cocoon.
 
-**S4, large maps: passed, with one open question.** Both images were smooth to zoom and pan, and the game kept running. The whole app peaked at 196 MB with the PNG and 256 MB after the JPEG, with about 9.8 GB of the Thor's memory free.
+**S4, large maps: passed.** Both images were smooth to zoom and pan, and the game kept running. The whole app peaked at 196 MB with the PNG and 256 MB after the JPEG, with about 9.8 GB of the Thor's memory free.
 
-Open question: at 16:35:02 the log shows the app starting again with no sign of closing first, 26 seconds after the PNG was last drawn. That could be a force quit or a crash. Zooming and panning both maps hard on the emulator for about 45 seconds did not crash it.
+The log shows one restart with a map open, at 16:35:02. Tim confirmed that was a force quit, not a crash. Zooming and panning both maps hard on the emulator for about 45 seconds did not crash it either.
