@@ -92,7 +92,7 @@ jobs:
           RATATOSK_KEY_PASSWORD: ${{ secrets.RATATOSK_KEY_PASSWORD }}
         run: |
           trap 'rm -f "$RATATOSK_KEYSTORE"' EXIT
-          printf '%s' "$KEY" | base64 -d > "$RATATOSK_KEYSTORE"
+          printf '%s' "$KEY" | base64 -di > "$RATATOSK_KEYSTORE"
           # The configuration cache would write the passwords to disk.
           ./gradlew assembleRelease --no-configuration-cache
           mkdir -p dist && cp app/build/outputs/apk/release/app-release.apk dist/Ratatosk.apk
