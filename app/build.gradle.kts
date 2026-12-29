@@ -29,6 +29,7 @@ android {
     }
 
     buildTypes {
+        debug { applicationIdSuffix = ".spike" }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -53,6 +54,8 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+
+    implementation("me.saket.telephoto:sub-sampling-image:0.19.0")
 
     testImplementation(libs.junit)
 
