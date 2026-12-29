@@ -239,8 +239,8 @@ class FileStore(root: File) {
 }
 ```
 
-- [ ] Tests: `addingToExistingGameIgnoresCase` ("zelda" joins "Zelda"); `deletingLastGuideRemovesGame`; `deleteRemovesFolder`; `failedMoveLeavesNoRow`; `cleanUpRemovesOrphansOnly`; `placesAreKeptPerGuide`.
-- [ ] Export schema version 1 and commit it.
+- [x] Tests: `addingToExistingGameIgnoresCase` ("zelda" joins "Zelda"); `deletingLastGuideRemovesGame`; `deleteRemovesFolder`; `failedMoveLeavesNoRow`; `cleanUpRemovesOrphansOnly`; `placesAreKeptPerGuide`.
+- [x] Export schema version 1 and commit it.
 
 ### Task 1.2: Library, start screen and settings
 
