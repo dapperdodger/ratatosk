@@ -28,8 +28,12 @@ class PadScroll {
 
     /** The open guide, unless the person is typing. */
     var target: Target? = null
+        set(value) { field = value; if (value == null) stop() }
     var speed by mutableFloatStateOf(0f)
         private set
+
+    /** Whoever has the focus next gets the stick's release, so this would never hear of it. */
+    fun stop() { speed = 0f }
 
     fun onKey(event: KeyEvent): Boolean {
         val target = target ?: return false
@@ -45,8 +49,8 @@ class PadScroll {
     }
 
     fun onMotion(event: MotionEvent): Boolean {
-        if (!event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.action != MotionEvent.ACTION_MOVE) return false
-        speed = if (target == null) 0f else stickSpeed(event.getAxisValue(MotionEvent.AXIS_Y))
+        if (!event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return false
+        speed = if (target == null || event.action != MotionEvent.ACTION_MOVE) 0f else stickSpeed(event.getAxisValue(MotionEvent.AXIS_Y))
         return speed != 0f
     }
 }

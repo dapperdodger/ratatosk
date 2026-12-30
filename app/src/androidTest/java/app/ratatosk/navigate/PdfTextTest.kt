@@ -4,6 +4,8 @@ import app.ratatosk.TestLibrary
 import app.ratatosk.data.TextState
 import app.ratatosk.reader.pdf.Extracted
 import app.ratatosk.reader.pdf.PdfText
+import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.pdmodel.PDDocument
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +44,19 @@ class PdfTextTest {
             listOf(Triple("Start", 1, 0), Triple("Caves", 1, 2), Triple("Old Well", 2, 3), Triple("Items", 1, 5)),
             extract().outline.map { Triple(it.title, it.level, it.place.unit) },
         )
+    }
+
+    /** The third entry's next one is the second again. */
+    @Test(timeout = 20_000) fun anEndlessOutlineEnds() {
+        writePdf(pdf, List(3) { "Words on page $it of the guide." })
+        addOutline(pdf, listOf(Triple("", 1, 0), Triple("", 1, 1), Triple("", 1, 2)))
+        PDDocument.load(pdf).use { document ->
+            val items = document.documentCatalog.documentOutline.children().toList()
+            items[2].cosObject.setItem(COSName.NEXT, items[1])
+            document.save(File(folder, "2.pdf"))
+        }
+        File(folder, "2.pdf").renameTo(pdf)
+        assertEquals(TextState.READY, extract().state)
     }
 
     @Test fun scanIsNone() {

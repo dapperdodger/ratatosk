@@ -12,16 +12,16 @@ object ChapterDetector {
 
     private val RULE = Regex("""[-=*_~#](?:\s*[-=*_~#]){3,}""")
     private val CODE = Regex("""[\[(]([A-Z0-9][A-Z0-9._-]{1,9})[])]""")
-    private val NUMBERED = Regex("""(?:(?:chapter|part|section)\s+(\d{1,3}|[ivxlc]+)\b.*|(\d{1,3}(?:\.\d{1,3})+|\d{1,3}(?=[.)]))[.)]?\s+\S.*)""", RegexOption.IGNORE_CASE)
-    private val ROMAN = Regex("""([IVXLC]+)[.)]\s+\S.*""")
+    private val NUMBERED = Regex("""(?:(?:chapter|part|section)\s+(\d{1,3}|[ivxlc]+)\b.*|(\d{1,3}(?:\.\d{1,3})+|\d{1,3}(?=[.)]))[.)]{0,2}\s+\S.*)""", RegexOption.IGNORE_CASE)
+    private val ROMAN = Regex("""([IVXLC]+)[.)]{1,2}\s+\S.*""")
     private val COLUMNS = Regex("""\S(?: {2,}|\t)\S|\|""")
 
-    /** What a contents list puts after a title: dots, and perhaps a page number. */
-    private val LEADER = Regex("""\s*(?:[.\-_ ]{3,}|\s{2,})\d*\s*$""")
+    private val SPACES = Regex("""\s+""")
     private val BULLET = Regex("""^[\s\-*.=|:>~+]+""")
 
-    fun detect(lines: List<String>): List<Chapter> =
-        sequenceOf(::byCode, ::byNumber, ::byRule).map { it(lines) }.firstOrNull { isReliable(it, lines.size) }.orEmpty()
+    /** [checkpoint] is called now and then, and may throw to stop this. */
+    fun detect(lines: List<String>, checkpoint: () -> Unit = {}): List<Chapter> =
+        sequenceOf(::byCode, ::byNumber, ::byRule).map { checkpoint(); it(lines) }.firstOrNull { isReliable(it, lines.size) }.orEmpty()
 
     private fun isReliable(chapters: List<Chapter>, lines: Int): Boolean {
         if (chapters.size < 3 || chapters.size * 15 > lines) return false
@@ -39,11 +39,16 @@ object ChapterDetector {
         val end = contents.lastOrNull()?.second ?: return emptyList()
         return contents.mapNotNull { (code, first) ->
             val title = tidy(lines[first].replace(CODE, " ")).ifEmpty { code }
-            // Codes are mentioned in the text too, so a line that also has the title is the better one.
-            val later = seen.getValue(code).filter { it > end }
-            val line = later.lastOrNull { lines[it].contains(title, ignoreCase = true) } ?: later.lastOrNull() ?: return@mapNotNull null
+            val line = seen.getValue(code).lastOrNull { it > end && isHeading(lines, it, title) } ?: return@mapNotNull null
             chapter(title, numberOf(title)?.size ?: 1, line)
-        }.distinctBy { it.place.unit }.sortedBy { it.place.unit }
+        }.takeIf { it.size * 2 > contents.size }.orEmpty().distinctBy { it.place.unit }.sortedBy { it.place.unit }
+    }
+
+    /** Codes are mentioned in the text too, and buttons and abbreviations look the same: "Press (L1) to guard". */
+    private fun isHeading(lines: List<String>, at: Int, title: String): Boolean {
+        val rest = tidy(lines[at].replace(CODE, " "))
+        return rest.isEmpty() || rest.length <= title.length * 2 && rest.contains(title, ignoreCase = true) ||
+            isRule(lines.getOrNull(at - 1)) || isRule(lines.getOrNull(at + 1))
     }
 
     /** Headings such as "2.1 The Mill" or "IV. Items", that are in a contents list too, or next to a line of dashes. */
@@ -71,7 +76,16 @@ object ChapterDetector {
 
     private fun isRule(line: String?) = line != null && RULE.matches(line.trim())
 
-    private fun tidy(line: String) = line.replace(LEADER, "").replace(BULLET, "").trim().replace(Regex("""\s+"""), " ")
+    private fun tidy(line: String) = withoutLeader(line).replace(BULLET, "").trim().replace(SPACES, " ")
+
+    /** Drops what a contents list puts after a title: dots or a wide gap, and perhaps a page number. */
+    private fun withoutLeader(line: String): String {
+        val text = line.trimEnd()
+        val title = text.trimEnd { it in '0'..'9' }.trimEnd { it.isWhitespace() || it in ".-_" }
+        val leader = text.substring(title.length)
+        val gap = leader.zipWithNext().any { (a, b) -> a.isWhitespace() && b.isWhitespace() }
+        return if (gap || leader.count { it in ".-_" } >= 3) title else text
+    }
 
     /** The parts of a heading's number: 2.1 gives 2 and 1. Null if it has none. */
     private fun numberOf(title: String): List<Int>? {

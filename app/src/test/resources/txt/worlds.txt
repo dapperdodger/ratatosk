@@ -1,0 +1,102 @@
+Made-up Cave
+
+====================
+World 1 - 1
+====================
+
+Magic lamps use (MAG) instead.
+Go past the old well and turn left at the fence.
+Use (L2) to change target, then (R2) to use the rope.
+Use (L2) to change target, then (R2) to use the rope.
+A better lamp raises your (ATK) and lowers your (DEF).
+A better lamp raises your (ATK) and lowers your (DEF).
+Magic lamps use (MAG) instead.
+A better lamp raises your (ATK) and lowers your (DEF).
+Use (L2) to change target, then (R2) to use the rope.
+Hold (R1) to attack the gate.
+Use (L2) to change target, then (R2) to use the rope.
+Hold (R1) to attack the gate.
+Go past the old well and turn left at the fence.
+Go past the old well and turn left at the fence.
+A better lamp raises your (ATK) and lowers your (DEF).
+Hold (R1) to attack the gate.
+Magic lamps use (MAG) instead.
+Magic lamps use (MAG) instead.
+Go past the old well and turn left at the fence.
+Go past the old well and turn left at the fence.
+
+====================
+World 1 - 2
+====================
+
+Magic lamps use (MAG) instead.
+Magic lamps use (MAG) instead.
+A better lamp raises your (ATK) and lowers your (DEF).
+Magic lamps use (MAG) instead.
+Use (L2) to change target, then (R2) to use the rope.
+Magic lamps use (MAG) instead.
+Hold (R1) to attack the gate.
+A better lamp raises your (ATK) and lowers your (DEF).
+Magic lamps use (MAG) instead.
+Hold (R1) to attack the gate.
+Magic lamps use (MAG) instead.
+A better lamp raises your (ATK) and lowers your (DEF).
+Go past the old well and turn left at the fence.
+Hold (R1) to attack the gate.
+A better lamp raises your (ATK) and lowers your (DEF).
+Press (L1) to guard when the miller throws a sack.
+Use (L2) to change target, then (R2) to use the rope.
+Go past the old well and turn left at the fence.
+Hold (R1) to attack the gate.
+Go past the old well and turn left at the fence.
+
+====================
+World 1 - 3
+====================
+
+Press (L1) to guard when the miller throws a sack.
+A better lamp raises your (ATK) and lowers your (DEF).
+Press (L1) to guard when the miller throws a sack.
+Magic lamps use (MAG) instead.
+Press (L1) to guard when the miller throws a sack.
+Hold (R1) to attack the gate.
+Hold (R1) to attack the gate.
+Hold (R1) to attack the gate.
+Go past the old well and turn left at the fence.
+Press (L1) to guard when the miller throws a sack.
+Hold (R1) to attack the gate.
+Hold (R1) to attack the gate.
+Use (L2) to change target, then (R2) to use the rope.
+A better lamp raises your (ATK) and lowers your (DEF).
+Press (L1) to guard when the miller throws a sack.
+Hold (R1) to attack the gate.
+Use (L2) to change target, then (R2) to use the rope.
+A better lamp raises your (ATK) and lowers your (DEF).
+Magic lamps use (MAG) instead.
+Hold (R1) to attack the gate.
+
+====================
+World 2 - 1
+====================
+
+A better lamp raises your (ATK) and lowers your (DEF).
+Magic lamps use (MAG) instead.
+Hold (R1) to attack the gate.
+Press (L1) to guard when the miller throws a sack.
+Press (L1) to guard when the miller throws a sack.
+Go past the old well and turn left at the fence.
+Press (L1) to guard when the miller throws a sack.
+Press (L1) to guard when the miller throws a sack.
+Press (L1) to guard when the miller throws a sack.
+Magic lamps use (MAG) instead.
+Press (L1) to guard when the miller throws a sack.
+Go past the old well and turn left at the fence.
+Hold (R1) to attack the gate.
+Use (L2) to change target, then (R2) to use the rope.
+Press (L1) to guard when the miller throws a sack.
+A better lamp raises your (ATK) and lowers your (DEF).
+A better lamp raises your (ATK) and lowers your (DEF).
+Go past the old well and turn left at the fence.
+Press (L1) to guard when the miller throws a sack.
+Hold (R1) to attack the gate.
+

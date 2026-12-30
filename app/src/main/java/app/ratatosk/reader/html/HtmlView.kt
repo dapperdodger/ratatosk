@@ -45,8 +45,11 @@ internal interface HtmlPage {
     fun goTo(share: Float)
     fun scroll(px: Int)
 
-    /** Marks all matches, and goes to one. Reports which one that is, from 1, and how many there are. */
-    fun find(text: String, report: (Int, Int) -> Unit)
+    /**
+     * Marks all matches, and goes to the one that [start] picks when it's told how many there are.
+     * Reports which one is shown, from 1, and how many there are.
+     */
+    fun find(text: String, start: (Int) -> Int, report: (Int, Int) -> Unit)
     fun findNext(forward: Boolean)
     fun stopFinding()
 }
@@ -58,6 +61,19 @@ class HtmlState(start: Place) {
 
     /** Null until the page is ready. */
     internal var page by mutableStateOf<HtmlPage?>(null)
+
+    /** A heading to go to once the page is ready. */
+    internal var goal: String? = null
+
+    /** Goes to a heading, or else to a share of the page's height. */
+    internal fun open(anchor: String?, share: Float) {
+        val page = page
+        when {
+            page == null -> { goal = anchor; if (anchor == null) this.share = share }
+            anchor != null -> page.goTo(anchor)
+            else -> page.goTo(share)
+        }
+    }
 
     /** False while the page is being laid out, and the place is being held. */
     var settled by mutableStateOf(false)
@@ -119,6 +135,9 @@ private fun css(background: Color, text: Color, accent: Color, wrap: Boolean): S
     """
 }
 
+/** So that a search for a very common word stays quick. */
+private const val MOST_STEPS = 500
+
 private const val HOME = "https://guide.invalid/"
 
 /** The guide page, its style and its font are all there is. Null for any other address. */
@@ -164,6 +183,8 @@ private class GuideWebView(context: Context, private val body: String, private v
                         loaded = true
                         state.page = this@GuideWebView
                         hold()
+                        state.goal?.let(::goTo)
+                        state.goal = null
                     }
                 })
             }
@@ -210,15 +231,67 @@ private class GuideWebView(context: Context, private val body: String, private v
         scrollTo(scrollX, (scrollY + px).coerceIn(0, (computeVerticalScrollRange() - height).coerceAtLeast(0)))
     }
 
-    override fun find(text: String, report: (Int, Int) -> Unit) {
-        if (!state.settled) settle()
-        setFindListener { active, count, done -> if (done) report(active + 1, count) }
+    /** While this goes from match to match towards the wanted one, the place isn't noted. */
+    private var walking = false
+    private val arrive = Runnable { if (walking) { walking = false; settle(); noteShare() } }
+    private var lastStep = Runnable {}
+
+    /**
+     * Steps once the page has been still for a moment. The web view glides to each match, and steps in quick
+     * succession leave it at one of the matches in between.
+     */
+    private fun stepWhenStill(forward: Boolean) {
+        val y = scrollY
+        var stillSince = SystemClock.uptimeMillis()
+        lastStep = object : Runnable {
+            override fun run() {
+                val now = SystemClock.uptimeMillis()
+                if (scrollY != y) { scrollTo(scrollX, y); stillSince = now }
+                if (now - stillSince > 150) super@GuideWebView.findNext(forward) else postOnAnimation(this)
+            }
+        }
+        lastStep.run()
+    }
+
+    override fun find(text: String, start: (Int) -> Int, report: (Int, Int) -> Unit) {
+        removeCallbacks(step)
+        removeCallbacks(lastStep)
+        walking = true
+        state.settled = false
+        // In case the web view never gets there.
+        removeCallbacks(arrive)
+        postDelayed(arrive, 3_000)
+        var goal = 0
+        var before = 0
+        setFindListener { active, count, done ->
+            if (!done) return@setFindListener
+            if (goal == 0 && count > 0) {
+                val ahead = start(count) - 1
+                val forward = ahead <= count - ahead
+                val steps = minOf(ahead, count - ahead, MOST_STEPS)
+                fun after(steps: Int) = (if (forward) steps else count - steps) % count + 1
+                goal = after(steps)
+                before = if (steps > 0) after(steps - 1) else 0
+                repeat(steps - 1) { super.findNext(forward) }
+                if (before == active + 1) stepWhenStill(forward)
+            } else if (walking && active + 1 == before) {
+                stepWhenStill(goal == before % count + 1)
+            }
+            if (!walking || count == 0 || active + 1 == goal) {
+                removeCallbacks(arrive)
+                arrive.run()
+                report(active + 1, count)
+            }
+        }
         findAllAsync(text)
     }
 
-    override fun findNext(forward: Boolean) = super.findNext(forward)
+    override fun findNext(forward: Boolean) { if (!walking) super.findNext(forward) }
 
     override fun stopFinding() {
+        removeCallbacks(lastStep)
+        removeCallbacks(arrive)
+        arrive.run()
         setFindListener(null)
         clearMatches()
     }

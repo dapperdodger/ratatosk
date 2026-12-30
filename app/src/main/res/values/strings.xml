@@ -78,5 +78,5 @@
     <string name="projects_url" translatable="false" />
     <string name="license">Ratatosk is free software under the GNU General Public License, version 3 or later. It comes with no warranty.</string>
     <string name="credits_heading">Made with</string>
-    <string name="credits">Kotlin and Android Jetpack (Apache License 2.0)\nInconsolata by the Inconsolata Project Authors (SIL Open Font License 1.1)\njsoup by Jonathan Hedley (MIT License)\nPdfBox-Android by Tom Roush and Apache PDFBox (Apache License 2.0)</string>
+    <string name="credits">Kotlin and Android Jetpack (Apache License 2.0)\nInconsolata by the Inconsolata Project Authors (SIL Open Font License 1.1)\njsoup by Jonathan Hedley (MIT License)\nPdfBox-Android by Tom Roush and Apache PDFBox (Apache License 2.0)\nLiberation Sans by Google and Red Hat (SIL Open Font License 1.1)</string>
 </resources>

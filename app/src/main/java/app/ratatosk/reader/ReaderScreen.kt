@@ -66,6 +66,7 @@ import java.io.IOException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -109,7 +110,7 @@ fun ReaderScreen(app: RatatoskApp, guideId: Long, prefs: Prefs, back: () -> Unit
         is Loaded.Txt -> {
             val state = rememberSaveable(guideId, saver = ListPlace.Saver) { ListPlace(it.guide.place) }
             val finder = remember(it, state) { TxtFinder(it.doc.lines, state) }
-            val chapters by produceState<List<Chapter>?>(null, it) { value = withContext(Dispatchers.Default) { ChapterDetector.detect(it.doc.lines) } }
+            val chapters by produceState<List<Chapter>?>(null, it) { value = withContext(Dispatchers.Default) { ChapterDetector.detect(it.doc.lines) { ensureActive() } } }
             Reader(
                 app, it.guide, prefs, back, finder, chapters,
                 place = { state.place },
@@ -141,7 +142,7 @@ fun ReaderScreen(app: RatatoskApp, guideId: Long, prefs: Prefs, back: () -> Unit
         }
         is Loaded.Html -> {
             val state = rememberSaveable(guideId, saver = HtmlState.Saver) { HtmlState(it.guide.place) }
-            val finder = remember(state) { HtmlFinder(state) }
+            val finder = remember(it, state) { HtmlFinder(state) { withContext(Dispatchers.Default) { HtmlCleaner.text(it.body) } } }
             // Only looked up once someone wants them, because a big page takes a moment.
             var wanted by rememberSaveable { mutableStateOf(false) }
             val chapters by produceState<List<Chapter>?>(null, it, wanted) {
@@ -152,7 +153,7 @@ fun ReaderScreen(app: RatatoskApp, guideId: Long, prefs: Prefs, back: () -> Unit
             Reader(
                 app, it.guide, prefs, back, finder, chapters,
                 place = { state.place },
-                open = { place, anchor -> if (anchor != null) state.page?.goTo(anchor) else state.page?.goTo(place.offset) },
+                open = { place, anchor -> state.open(anchor, place.offset) },
                 scroll = { px -> state.page?.scroll(px.roundToInt()) },
                 spot = { null },
                 ready = state.page,

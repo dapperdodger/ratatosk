@@ -40,6 +40,27 @@ class ChapterDetectorTest {
         "INTRODUCTION" to "INTRODUCTION", "The Old Well" to "The Old Well", "The Mill" to "The Mill", "Items" to "Items",
     )
 
+    @Test fun buttonsAndStatsAreNotCodes() = check(
+        "controls.txt",
+        "1. Introduction" to "1. Introduction", "2. Controls" to "2. Controls", "3. Walkthrough" to "3. Walkthrough", "4. Items" to "4. Items",
+    )
+
+    @Test fun keepsNumbersThatBelongToTheTitle() = check(
+        "worlds.txt",
+        "World 1 - 1" to "World 1 - 1", "World 1 - 2" to "World 1 - 2", "World 1 - 3" to "World 1 - 3", "World 2 - 1" to "World 2 - 1",
+    )
+
+    @Test fun findsNumbersWithADotAndABracket() {
+        val titles = listOf("1.) One", "2.) Two", "3.) Three")
+        val lines = titles + titles.flatMap { listOf("", it, "") + List(20) { "Go past the old well." } }
+        assertEquals(titles, ChapterDetector.detect(lines).map { it.title })
+    }
+
+    /** Took 20 seconds on a PC. */
+    @Test(timeout = 5_000) fun mapsAndIndentedLinesAreQuick() {
+        ChapterDetector.detect(List(20_000) { if (it % 2 == 0) "#" + " ".repeat(60) + "#" else " ".repeat(40) + "Go past the old well." })
+    }
+
     @Test fun findsNothingInPlainText() = check("no_chapters.txt")
     @Test fun findsNothingInTables() = check("tables_only.txt")
     @Test fun findsNothingInNumberedSteps() = check("steps.txt")

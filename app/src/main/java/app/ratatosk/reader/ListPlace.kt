@@ -53,7 +53,13 @@ class ListPlace(start: Place) {
 
     suspend fun jump(to: Place) {
         pending = to.offset
-        list.scrollToItem(to.unit)
+        try {
+            list.scrollToItem(to.unit)
+        } catch (_: CancellationException) {
+            pending = null
+            currentCoroutineContext().ensureActive()
+            return
+        }
         settle()
     }
 

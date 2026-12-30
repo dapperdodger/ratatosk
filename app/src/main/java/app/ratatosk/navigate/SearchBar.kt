@@ -17,6 +17,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -38,10 +39,11 @@ fun SearchBar(finder: Finder, query: String, ready: Any?, onQuery: (String) -> U
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val field = remember { FocusRequester() }
+    val memory = rememberSaveable(saver = SearchMemory.Saver) { SearchMemory() }
     LaunchedEffect(Unit) { if (query.isEmpty()) field.requestFocus() }
     LaunchedEffect(finder, query, ready) {
         delay(150) // Until typing pauses.
-        finder.find(query)
+        finder.find(query, memory)
     }
     DisposableEffect(finder) { onDispose { finder.close() } }
     BackHandler(onBack = close)

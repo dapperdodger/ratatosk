@@ -12,7 +12,9 @@ import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOut
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
@@ -23,6 +25,8 @@ object PdfText {
     private const val PAGE_END = '\u000C'
     private const val FEWEST_LETTERS = 20
     private const val MOST_CHAPTERS = 2_000
+    /** One at a time and last in line, because a game may be running. */
+    private val quietly = Executors.newSingleThreadExecutor { Thread(it, "pdf-text").apply { priority = Thread.MIN_PRIORITY } }.asCoroutineDispatcher()
     private const val LOW_SPACE = 20L * 1024 * 1024
 
     /**
@@ -30,7 +34,7 @@ object PdfText {
      * A PDF that this can't read counts as one without text.
      */
     @SuppressLint("UsableSpace") // Only tells a full disk from a damaged file.
-    suspend fun extract(context: Context, pdf: File, out: File): Extracted = withContext(Dispatchers.IO) {
+    suspend fun extract(context: Context, pdf: File, out: File): Extracted = withContext(quietly) {
         PDFBoxResourceLoader.init(context)
         val unfinished = File(out.path + ".tmp")
         try {
@@ -71,16 +75,17 @@ object PdfText {
 
     private fun outline(document: PDDocument): List<Chapter> {
         val chapters = mutableListOf<Chapter>()
+        var visited = 0 // A damaged list can go round in circles.
         fun add(node: PDOutlineNode, level: Int) {
             for (item in node.children()) {
-                if (chapters.size >= MOST_CHAPTERS) return
-                val page = try { item.findDestinationPage(document)?.let(document.pages::indexOf) ?: -1 } catch (_: IOException) { -1 }
+                if (++visited > MOST_CHAPTERS) return
+                val page = try { item.findDestinationPage(document)?.let(document.pages::indexOf) ?: -1 } catch (_: IOException) { -1 } catch (_: RuntimeException) { -1 }
                 val title = item.title?.replace(Regex("""\s+"""), " ")?.trim().orEmpty()
                 if (page >= 0 && title.isNotEmpty()) chapters += Chapter(title = title, level = level, anchor = null, place = Place(unit = page))
                 if (level < 6) add(item, level + 1)
             }
         }
-        try { document.documentCatalog.documentOutline?.let { add(it, 1) } } catch (_: RuntimeException) { return emptyList() }
+        try { document.documentCatalog.documentOutline?.let { add(it, 1) } } catch (_: RuntimeException) { }
         return chapters
     }
 }

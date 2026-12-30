@@ -51,6 +51,9 @@ object HtmlCleaner {
     fun headings(body: String): List<Heading> = Jsoup.parseBodyFragment(body).select("h1[id], h2[id], h3[id], h4[id]")
         .map { Heading(it.id(), it.text(), it.tagName().drop(1).toInt()) }
 
+    /** The words of a page that was cleaned before. */
+    fun text(body: String): String = Jsoup.parseBodyFragment(body).text()
+
     /** Gives headings and link targets new IDs, and makes every other link plain text. */
     private fun number(page: Document, address: String?): List<Heading> {
         val spots = HashMap<String, Element>()
