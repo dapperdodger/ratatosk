@@ -64,6 +64,16 @@ class NavigateTest {
         Thread.sleep(300)
     }
 
+    /** Finding chapters goes on after the guide is shown, which takes a while on a slow computer. */
+    private fun waitForChapters() {
+        tap("Contents")
+        waitFor("Chapter at 1300")
+        compose.onNodeWithText("Chapter at 1300").performClick()
+        compose.waitUntilDoesNotExist(hasText("Chapters"), 5_000)
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        compose.waitForIdle()
+    }
+
     @Before fun setUp() {
         TestLibrary.empty()
         runBlocking { app.settings.setFontSp(13); app.settings.setLastOpened("home") }
@@ -303,6 +313,7 @@ class NavigateTest {
         val spots = HashMap<Long, String>()
         open("Walkthrough") {
             waitFor("Line 0.")
+            waitForChapters()
             compose.onNode(hasScrollToIndexAction()).performScrollToIndex(1_400)
             compose.waitForIdle()
             tap("Bookmark this spot")
@@ -371,6 +382,7 @@ class NavigateTest {
         fun press(key: Int) { InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(key); compose.waitForIdle() }
         open("Walkthrough") {
             waitFor("Line 0.")
+            waitForChapters()
             repeat(5) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
             compose.waitUntil(5_000) { place(id).unit > 5 }
             press(KeyEvent.KEYCODE_BUTTON_R1)
