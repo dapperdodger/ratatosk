@@ -1,6 +1,7 @@
 package app.ratatosk.navigate
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,12 +48,13 @@ import app.ratatosk.data.Place
 import app.ratatosk.ui.MenuItem
 import app.ratatosk.ui.TopBar
 
-/** The one place to jump from: the person's bookmarks, then the guide's chapters. [chapters] is null while they are looked for. */
+/** The one place to jump from: the top and [bottom], the person's bookmarks, then the guide's chapters. [chapters] is null while they are looked for. */
 @Composable
 fun ContentsSheet(
     bookmarks: List<Bookmark>,
     chapters: List<Chapter>?,
     here: Chapter?,
+    bottom: Place,
     spot: @Composable (Place) -> String?,
     open: (Place, anchor: String?) -> Unit,
     rename: (Long, String) -> Unit,
@@ -66,9 +69,15 @@ fun ContentsSheet(
             // Starts at the chapter that is being read.
             LaunchedEffect(chapters == null) {
                 val at = chapters?.indexOf(here) ?: -1
-                if (at > 3) list.scrollToItem(at + 1 + if (bookmarks.isEmpty()) 0 else bookmarks.size + 1)
+                if (at > 3) list.scrollToItem(at + 2 + if (bookmarks.isEmpty()) 0 else bookmarks.size + 1)
             }
             LazyColumn(Modifier.fillMaxSize(), list, WindowInsets.navigationBars.asPaddingValues()) {
+                item {
+                    Row(Modifier.padding(16.dp, 8.dp), Arrangement.spacedBy(16.dp)) {
+                        OutlinedButton({ open(Place(), null) }, Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.top)) }
+                        OutlinedButton({ open(bottom, null) }, Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.bottom)) }
+                    }
+                }
                 if (bookmarks.isNotEmpty()) {
                     item { Heading(R.string.bookmarks) }
                     items(bookmarks) { BookmarkRow(it, spot(it.place), { open(it.place, null) }, { renaming = it }, { delete(it.id) }) }

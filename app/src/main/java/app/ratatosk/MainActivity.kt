@@ -1,10 +1,7 @@
 package app.ratatosk
 
-import android.annotation.SuppressLint
 import android.graphics.Color
 import android.os.Bundle
-import android.view.KeyEvent
-import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -17,22 +14,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import app.ratatosk.importing.ImportModel
-import app.ratatosk.navigate.PadScroll
 import app.ratatosk.ui.Nav
 import app.ratatosk.ui.RatatoskTheme
 
 class MainActivity : ComponentActivity() {
     val imports: ImportModel by viewModels()
-    val pad = PadScroll()
-
-    @SuppressLint("RestrictedApi") // Lint mistakes Android's own method for an internal one of AndroidX.
-    override fun dispatchKeyEvent(event: KeyEvent) = pad.onKey(event) || super.dispatchKeyEvent(event)
-    override fun dispatchGenericMotionEvent(event: MotionEvent) = pad.onMotion(event) || super.dispatchGenericMotionEvent(event)
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) pad.stop()
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

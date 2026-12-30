@@ -99,8 +99,8 @@ Every feature is judged against these. If a feature conflicts with them, the fea
 | N3 | Table of contents from HTML headings and from a PDF's own outline. |
 | N4 | Best-effort chapter detection for TXT guides. If nothing reliable is found, the app says so and doesn't show a poor list. |
 | N5 | Add, name, open and delete bookmarks in any guide. |
-| N6 | Scroll with the controller when Ratatosk has controller focus. This is a bonus, not something to rely on: while a game is running, its buttons and sticks stay with the game. |
-| N7 | Touch scrolling and tapping always work and do not depend on N6. |
+| N6 | Dropped on 2026-12-30: scrolling with the controller. On the Thor, none of its input reaches this app, with AYN's focus lock on or off. |
+| N7 | Everything works by touch. |
 
 ### Stage 3: Saving from the web
 
@@ -178,7 +178,6 @@ Each stage ends in an installable APK that has passed GitHub Actions. **Auto** m
 - **Auto:** bookmarks survive a restart and open at the right place.
 - **Auto:** a scanned PDF shows the "can't be searched" message.
 - **Thor:** touch scrolling does not take the controller away from the game, or the limit is documented.
-- **Thor:** controller scrolling behaves as spike S2 found.
 
 ### Stage 3
 

@@ -49,6 +49,14 @@
     <string name="next_match">Next match</string>
     <string name="no_matches">No matches</string>
     <string name="match_of">%1$d of %2$d</string>
+    <plurals name="matches">
+        <item quantity="one">%1$d match</item>
+        <item quantity="other">%1$d matches</item>
+    </plurals>
+    <plurals name="match_pages">
+        <item quantity="one">On %1$d page</item>
+        <item quantity="other">On %1$d pages</item>
+    </plurals>
     <plurals name="match_page_of">
         <item quantity="one">%1$d of %2$d page</item>
         <item quantity="other">%1$d of %2$d pages</item>
@@ -60,6 +68,8 @@
     <string name="chapters">Chapters</string>
     <string name="finding_chapters">Looking for chapters…</string>
     <string name="no_chapters">No chapters found in this guide. Try search, or add bookmarks.</string>
+    <string name="top">Top</string>
+    <string name="bottom">Bottom</string>
     <string name="bookmarks">Bookmarks</string>
     <string name="bookmark_add">Bookmark this spot</string>
     <string name="bookmark_added">Bookmark added: %1$s</string>

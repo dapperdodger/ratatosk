@@ -9,6 +9,7 @@ import app.ratatosk.data.Place
  */
 object ChapterDetector {
     private const val LONGEST_TITLE = 70
+    private const val MOST_TITLES = 500
 
     private val RULE = Regex("""[-=*_~#](?:\s*[-=*_~#]){3,}""")
     private val CODE = Regex("""[\[(]([A-Z0-9][A-Z0-9._-]{1,9})[])]""")
@@ -17,11 +18,13 @@ object ChapterDetector {
     private val COLUMNS = Regex("""\S(?: {2,}|\t)\S|\|""")
 
     private val SPACES = Regex("""\s+""")
+    private val CONTENTS = Regex("""(?:table of )?contents|index""", RegexOption.IGNORE_CASE)
+    private val COUNTER = Regex("""(?:\d{1,3}(?:\.\d{1,3})*|[IVXLC]+)[.):]+\s+""")
     private val BULLET = Regex("""^[\s\-*.=|:>~+]+""")
 
     /** [checkpoint] is called now and then, and may throw to stop this. */
     fun detect(lines: List<String>, checkpoint: () -> Unit = {}): List<Chapter> =
-        sequenceOf(::byCode, ::byNumber, ::byRule).map { checkpoint(); it(lines) }.firstOrNull { isReliable(it, lines.size) }.orEmpty()
+        sequenceOf(::byCode, ::byNumber, ::byTitle, ::byRule).map { checkpoint(); it(lines) }.firstOrNull { isReliable(it, lines.size) }.orEmpty()
 
     private fun isReliable(chapters: List<Chapter>, lines: Int): Boolean {
         if (chapters.size < 3 || chapters.size * 15 > lines) return false
@@ -64,6 +67,36 @@ object ChapterDetector {
         val steps = chapters.map { numberOf(it.first)!! }.zipWithNext { a, b -> isBefore(a, b) }
         if (steps.count { !it } * 5 > steps.size) return emptyList()
         return chapters.map { (title, line) -> chapter(title, numberOf(title)!!.size, line) }
+    }
+
+    /** Plain titles below the words "Table of Contents", that are each a line of their own again at the chapter itself. */
+    private fun byTitle(lines: List<String>): List<Chapter> {
+        fun key(title: String) = title.replaceFirst(COUNTER, "").lowercase()
+        val header = lines.indexOfFirst { CONTENTS.matches(it.trim { c -> !c.isLetter() }) }
+        if (header < 0) return emptyList()
+        // The list ends where the first chapter begins, or at a long line or a wide gap.
+        val titles = LinkedHashMap<String, String>()
+        var end = header + 1
+        var blank = 0
+        while (end < lines.size && titles.size < MOST_TITLES) {
+            val title = tidy(lines[end])
+            if (title.length > LONGEST_TITLE || key(title) in titles) break
+            if (title.isEmpty()) { if (++blank > 3 && titles.isNotEmpty()) break }
+            else if (!isRule(lines[end])) { blank = 0; titles[key(title)] = title }
+            end++
+        }
+        val places = HashMap<String, MutableList<Int>>()
+        for (i in end until lines.size) if (lines[i].length <= LONGEST_TITLE * 2) {
+            val key = key(tidy(lines[i]))
+            if (key in titles) places.getOrPut(key) { mutableListOf() } += i
+        }
+        var last = end - 1
+        val found = titles.mapNotNull { (key, title) ->
+            val line = places[key]?.firstOrNull { it > last } ?: return@mapNotNull null
+            last = line
+            chapter(title, numberOf(title)?.size ?: 1, line)
+        }
+        return found.takeIf { it.size * 2 > titles.size }.orEmpty()
     }
 
     /** Short lines on their own with a line of dashes below. The header of a table looks similar, but has columns. */

@@ -14,18 +14,22 @@ Use a published test build, installed over the previous one, so your guides and 
 2. Do the contents of the HTML guide and the PDF jump to the right place?
 3. Add a bookmark, rename it, close Ratatosk from recent apps, and open the bookmark. Is it the right place?
 
-## 3. Controller
-
-A game on the top screen always keeps the controller. This is only a bonus for when no game needs it.
-
-1. With AYN's focus lock **off**, tap the guide, then try the D-pad, left stick, L1 and R1. Do they scroll and change chapter?
-2. The same with focus lock **on**.
-
-## 4. Speed
+## 3. Speed
 
 1. Does the last guide still open within a second?
 2. Import a big PDF. Is scrolling still smooth in the first minute, while its text is being prepared?
 
 ## Results
 
-Not tested yet.
+Test build 21, on 2026-12-30:
+
+| Check | Result |
+|---|---|
+| Update | Guides and places were still there |
+| Search | The keyboard opens, and the game keeps its controls. While typing, the guide jumped far away. Backspace sometimes only moved the cursor |
+| Contents | The chapters that it finds are right, but some guides show none, such as the Hackdex guidebook. Top and bottom were missing |
+| Bookmarks | Work |
+| Controller (since removed) | Nothing reaches the app, with focus lock on or off |
+| Speed | Smooth |
+
+Changed after this: typing only counts matches, and the guide moves when the search key or an arrow is tapped. Backspace also deletes a letter after a tapped suggestion. Chapters are found from a plain contents list. Contents has Top and Bottom. Controller scrolling was removed.

@@ -68,7 +68,6 @@ Everything is under `app/src/main/java/app/ratatosk/`. The code namespace is `ap
 | `reader/html/HtmlCleaner.kt`, `reader/html/HtmlView.kt` | HTML guides |
 | `reader/pdf/PdfPages.kt`, `reader/pdf/PdfView.kt`, `reader/pdf/PdfText.kt` | PDFs |
 | `navigate/Search.kt`, `navigate/ChapterDetector.kt`, `navigate/Chapters.kt` | Search and contents |
-| `navigate/PadScroll.kt` | Controller scrolling |
 | `web/FindScreen.kt`, `web/BrowserScreen.kt`, `web/PageSaver.kt` | Finding and saving guides |
 | `web/source/Source.kt`, `GameFaqs.kt`, `Neoseeker.kt`, `ZeldaDungeon.kt`, `VgMaps.kt` | One file per site |
 | `maps/MapScreen.kt`, `maps/MapImage.kt`, `maps/Marks.kt` | Map viewer and drawing |
@@ -392,6 +391,8 @@ Try these in order, and use the first that passes the reliability check:
 - [x] Emulator test: `bookmarkSurvivesRestartAndOpensInPlace`, for TXT, HTML and PDF.
 
 ### Task 2.5: Controller scrolling and stage 2 build
+
+**Dropped after the Thor test on 2026-12-30:** no controller input reaches the app, so the scrolling was removed again.
 
 **Files:** `navigate/PadScroll.kt`, `docs/thor/stage2.md`
 

@@ -43,7 +43,6 @@ import kotlin.math.roundToInt
 internal interface HtmlPage {
     fun goTo(anchor: String)
     fun goTo(share: Float)
-    fun scroll(px: Int)
 
     /**
      * Marks all matches, and goes to the one that [start] picks when it's told how many there are.
@@ -224,11 +223,6 @@ private class GuideWebView(context: Context, private val body: String, private v
     override fun goTo(share: Float) {
         state.share = share
         hold()
-    }
-
-    override fun scroll(px: Int) {
-        if (!state.settled) settle()
-        scrollTo(scrollX, (scrollY + px).coerceIn(0, (computeVerticalScrollRange() - height).coerceAtLeast(0)))
     }
 
     /** While this goes from match to match towards the wanted one, the place isn't noted. */

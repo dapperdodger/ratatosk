@@ -39,26 +39,33 @@ fun SearchBar(finder: Finder, query: String, ready: Any?, onQuery: (String) -> U
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val field = remember { FocusRequester() }
+    val edits = remember { Query() }
     val memory = rememberSaveable(saver = SearchMemory.Saver) { SearchMemory() }
     LaunchedEffect(Unit) { if (query.isEmpty()) field.requestFocus() }
     LaunchedEffect(finder, query, ready) {
         delay(150) // Until typing pauses.
-        finder.find(query, memory)
+        if (!finder.knows(query)) finder.find(query, memory)
     }
     DisposableEffect(finder) { onDispose { finder.close() } }
     BackHandler(onBack = close)
     // The keyboard covers half of the Thor's screen, so it goes away as soon as someone looks at the matches.
-    fun step(forward: Boolean) { focus.clearFocus(); scope.launch { finder.step(forward) } }
+    fun step(forward: Boolean) {
+        focus.clearFocus()
+        scope.launch {
+            if (!finder.knows(query)) finder.find(query, memory)
+            finder.step(forward)
+        }
+    }
 
     Column {
         TopAppBar(
             title = {
                 TextField(
-                    query, onQuery, Modifier.fillMaxWidth().focusRequester(field),
+                    query, { onQuery(edits.change(query, it)) }, Modifier.fillMaxWidth().focusRequester(field),
                     placeholder = { Text(stringResource(R.string.search_hint), maxLines = 1) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions { focus.clearFocus() },
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions { step(true) },
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
                         focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
@@ -67,14 +74,19 @@ fun SearchBar(finder: Finder, query: String, ready: Any?, onQuery: (String) -> U
             },
             navigationIcon = { IconAction(R.drawable.ic_back, R.string.close_search, close) },
             actions = {
-                when (val it = finder.found) {
-                    is Found.At -> {
-                        Text(if (it.pages) pluralStringResource(R.plurals.match_page_of, it.of, it.n, it.of) else stringResource(R.string.match_of, it.n, it.of))
-                        IconAction(R.drawable.ic_previous, R.string.previous_match) { step(false) }
-                        IconAction(R.drawable.ic_next, R.string.next_match) { step(true) }
-                    }
+                val found = finder.found
+                when (found) {
+                    is Found.Count -> Text(pluralStringResource(if (found.pages) R.plurals.match_pages else R.plurals.matches, found.of, found.of))
+                    is Found.At -> Text(
+                        if (found.pages) pluralStringResource(R.plurals.match_page_of, found.of, found.n, found.of)
+                        else stringResource(R.string.match_of, found.n, found.of)
+                    )
                     Found.Nothing -> Text(stringResource(R.string.no_matches), Modifier.padding(end = 16.dp))
                     else -> {}
+                }
+                if (found is Found.Count || found is Found.At) {
+                    IconAction(R.drawable.ic_previous, R.string.previous_match) { step(false) }
+                    IconAction(R.drawable.ic_next, R.string.next_match) { step(true) }
                 }
             },
         )

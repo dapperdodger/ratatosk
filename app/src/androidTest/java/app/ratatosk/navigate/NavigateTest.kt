@@ -1,6 +1,5 @@
 package app.ratatosk.navigate
 
-import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,11 +11,11 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
-import androidx.test.platform.app.InstrumentationRegistry
 import app.ratatosk.MainActivity
 import app.ratatosk.TestLibrary
 import app.ratatosk.data.Kind
@@ -86,7 +85,8 @@ class NavigateTest {
             waitFor("Line 0.")
             tap("Search")
             type("LAMP")
-            waitFor("1 of 20")
+            waitFor("20 matches")
+            tap("Next match")
             for (n in 1..20) {
                 waitFor("$n of 20")
                 compose.onNodeWithText("Line ${n * 100 - 50}: a Lamp.").assertIsDisplayed()
@@ -111,40 +111,71 @@ class NavigateTest {
             compose.waitForIdle()
             tap("Search")
             type("lamp")
+            waitFor("20 matches")
+            compose.onNode(hasSetTextAction()).performImeAction()
             waitFor("8 of 20")
             compose.onNode(hasSetTextAction()).performTextReplacement("sword")
             waitFor("No matches")
         }
     }
 
-    /** Such as after a typing mistake. The first letters may match somewhere. */
-    @Test fun aSearchWithoutMatchesGoesBack() {
+    /** The first letters often match something far away, and a word with a typing mistake matches nothing. */
+    @Test fun typingNeverMovesTheGuide() {
         val id = TestLibrary.add("Walkthrough", text)
+        val pdf = pdf("Manual", List(30) { if (it == 20) "A lamp on page $it" else "Nothing on page $it" })
         val web = TestLibrary.add("Web page", html, Kind.HTML)
         runBlocking { app.library.savePlace(id, Place(0, 710, 0f)); app.library.savePlace(web, Place(0, 0, 0.62f)) }
-        open("Walkthrough") {
-            waitFor("Line 710.")
+        fun typeLetters(count: String) {
             tap("Search")
             type("la")
-            waitFor("8 of 20")
-            compose.waitUntil(5_000) { place(id).unit > 720 }
+            waitFor(count)
             compose.onNode(hasSetTextAction()).performTextReplacement("lapm")
             waitFor("No matches")
-            compose.waitUntil(5_000) { place(id).unit == 710 }
+            compose.onNode(hasSetTextAction()).performImeAction()
+            compose.onNode(hasSetTextAction()).performTextReplacement("lamp")
+            waitFor(count)
+            pause()
             tap("Close search")
             tap("Back")
+        }
+        open("Walkthrough") {
+            waitFor("Line 710.")
+            typeLetters("20 matches")
+            assertEquals(710, place(id).unit)
+            waitFor("Manual")
+            compose.onNodeWithText("Manual").performClick()
+            compose.waitUntilAtLeastOneExists(hasContentDescription("Page 1 of 30"), 10_000)
+            typeLetters("On 1 page")
+            assertEquals(0, place(pdf).unit)
             waitFor("Web page")
             compose.onNodeWithText("Web page").performClick()
             compose.waitUntilAtLeastOneExists(hasContentDescription("Search"), 10_000)
             pause()
-            tap("Search")
-            type("Part 3")
-            compose.waitUntilAtLeastOneExists(hasText(" of 11", substring = true), 10_000)
-            pause()
-            compose.onNode(hasSetTextAction()).performTextReplacement("Part 3x")
-            waitFor("No matches")
-            pause()
-            assertEquals(0.62f, place(web).offset, 0.01f)
+            typeLetters("40 matches")
+            assertEquals(0.62f, place(web).offset, 0.005f)
+        }
+    }
+
+    @Test fun goesToTheVeryTopAndBottom() {
+        val id = TestLibrary.add("Walkthrough", text)
+        val pdf = pdf("Manual", List(30) { "Words on page $it" })
+        val web = TestLibrary.add("Web page", html, Kind.HTML)
+        for ((guide, title) in listOf(id to "Walkthrough", pdf to "Manual", web to "Web page")) {
+            runBlocking { app.settings.setLastOpened("home") }
+            open(title) {
+                pause()
+                tap("Contents")
+                waitFor("Bottom")
+                compose.onNodeWithText("Bottom").performClick()
+                pause()
+                place(guide).let { assertTrue("$title: $it", if (guide == web) it.offset > 0.95f else it.unit >= if (guide == id) 1_900 else 28) }
+                if (guide == id) compose.onNodeWithText("Line 1999.").assertIsDisplayed()
+                tap("Contents")
+                waitFor("Top")
+                compose.onNodeWithText("Top").performClick()
+                pause()
+                assertEquals(Place(), place(guide))
+            }
         }
     }
 
@@ -155,6 +186,8 @@ class NavigateTest {
             pause()
             tap("Search")
             type("lamp")
+            waitFor("40 matches")
+            tap("Next match")
             compose.waitUntilAtLeastOneExists(hasText(" of 40", substring = true), 10_000)
             pause()
             assertEquals(0.6f, place(web).offset, 0.1f)
@@ -174,6 +207,8 @@ class NavigateTest {
         open("Web page") {
             tap("Search")
             type("lamp")
+            waitFor("40 matches")
+            tap("Next match")
             waitFor("1 of 40")
             repeat(8) { tap("Next match"); pause() }
             waitFor("9 of 40")
@@ -193,6 +228,8 @@ class NavigateTest {
             waitFor("Line 0: lamp.")
             tap("Search")
             type("lamp")
+            waitFor("500 matches")
+            tap("Next match")
             waitFor("1 of 500")
             repeat(30) { tap("Next match") }
             waitFor("31 of 500")
@@ -206,6 +243,8 @@ class NavigateTest {
         open("Wide") {
             tap("Search")
             type("lamp")
+            waitFor("1 match")
+            tap("Next match")
             waitFor("1 of 1")
             compose.waitForIdle()
             val screen = compose.onNode(hasSetTextAction()).fetchSemanticsNode().root!!.semanticsOwner.rootSemanticsNode.size.width
@@ -220,6 +259,8 @@ class NavigateTest {
         open("Web page") {
             tap("Search")
             type("lamp")
+            waitFor("40 matches")
+            tap("Next match")
             waitFor("1 of 40")
             var last = -1f
             for (n in 1..40) {
@@ -243,6 +284,8 @@ class NavigateTest {
         open("Manual") {
             tap("Search")
             type("lamp")
+            waitFor("On 3 pages")
+            tap("Next match")
             waitFor("1 of 3 pages")
             tap("Next match")
             waitFor("2 of 3 pages")
@@ -376,37 +419,14 @@ class NavigateTest {
         }
     }
 
-    @Test fun dpadScrolls() {
-        val id = TestLibrary.add("Walkthrough", text)
-        val web = TestLibrary.add("Web page", html, Kind.HTML)
-        fun press(key: Int) { InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(key); compose.waitForIdle() }
-        open("Walkthrough") {
-            waitFor("Line 0.")
-            waitForChapters()
-            repeat(5) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
-            compose.waitUntil(5_000) { place(id).unit > 5 }
-            press(KeyEvent.KEYCODE_BUTTON_R1)
-            compose.waitUntil(5_000) { place(id).unit == lines.indexOf("Chapter at 1000") }
-            press(KeyEvent.KEYCODE_BUTTON_R1)
-            compose.waitUntil(5_000) { place(id).unit == lines.indexOf("Chapter at 1300") }
-            press(KeyEvent.KEYCODE_BUTTON_L1)
-            compose.waitUntil(5_000) { place(id).unit == lines.indexOf("Chapter at 1000") }
-            tap("Back")
-            waitFor("Web page")
-            compose.onNodeWithText("Web page").performClick()
-            compose.waitUntilAtLeastOneExists(hasContentDescription("Contents"), 10_000)
-            pause()
-            repeat(5) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
-            compose.waitUntil(5_000) { place(web).offset > 0f }
-        }
-    }
-
     @Test fun searchSurvivesTheScreenBeingRebuilt() {
         TestLibrary.add("Walkthrough", text)
         open("Walkthrough") {
             waitFor("Line 0.")
             tap("Search")
             type("lamp")
+            waitFor("20 matches")
+            tap("Next match")
             waitFor("1 of 20")
             it.recreate()
             waitFor("1 of 20")

@@ -45,6 +45,20 @@ class ChapterDetectorTest {
         "1. Introduction" to "1. Introduction", "2. Controls" to "2. Controls", "3. Walkthrough" to "3. Walkthrough", "4. Items" to "4. Items",
     )
 
+    @Test fun findsPlainTitlesFromTheContentsList() = check(
+        "plain_contents.txt",
+        "Mill Base" to "Mill Base", "Well Base" to "Well Base", "Cave Base" to "Cave Base", "Snow Cave Base" to "Snow Cave Base", "Contact" to "Contact",
+    )
+
+    @Test fun findsTitlesThatHaveANumberOnlyInTheContentsList() {
+        val titles = listOf("The Mill", "The Well", "The Cave")
+        val lines = listOf("=== CONTENTS ===", "") + titles.mapIndexed { i, it -> "  ${i + 1}. $it ..... ${i + 4}" } + List(4) { "" } +
+            titles.flatMap { listOf(it.uppercase(), "") + List(20) { "Go past the old well." } }
+        val found = ChapterDetector.detect(lines)
+        assertEquals(listOf("1. The Mill", "2. The Well", "3. The Cave"), found.map { it.title })
+        assertEquals(titles.map { lines.indexOf(it.uppercase()) }, found.map { it.place.unit })
+    }
+
     @Test fun keepsNumbersThatBelongToTheTitle() = check(
         "worlds.txt",
         "World 1 - 1" to "World 1 - 1", "World 1 - 2" to "World 1 - 2", "World 1 - 3" to "World 1 - 3", "World 2 - 1" to "World 2 - 1",

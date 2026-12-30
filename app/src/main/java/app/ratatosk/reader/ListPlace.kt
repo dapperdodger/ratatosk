@@ -1,6 +1,5 @@
 package app.ratatosk.reader
 
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -31,6 +30,9 @@ class ListPlace(start: Place) {
                 ?.let { list.firstVisibleItemScrollOffset.toFloat() / it.size } ?: 0f
             return Place(0, list.firstVisibleItemIndex, offset.coerceIn(0f, 1f))
         }
+
+    /** The end of the last item. The list stops there by itself. */
+    val bottom: Place get() = Place(0, (list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0), 1f)
 
     /** A list at the same place, for when the items are about to change size. */
     internal fun remeasure(): LazyListState {
@@ -68,8 +70,6 @@ class ListPlace(start: Place) {
         pending = null
         list.scrollToItem(unit, -list.layoutInfo.viewportSize.height / 6)
     }
-
-    suspend fun scrollBy(px: Float) { list.scrollBy(px) }
 
     companion object {
         val Saver = listSaver<ListPlace, Any>({ listOf(it.place.unit, it.place.offset) }, { ListPlace(Place(0, it[0] as Int, it[1] as Float)) })
