@@ -293,7 +293,7 @@ class TxtDocument(val lines: List<String>) {
 - [x] `decode` tries a byte order mark, then strict UTF-8, then Windows-1252. Tabs become spaces to the next multiple of 8. Tests cover each encoding, CRLF, lone CR, and tabs.
 - [x] Test `splitsVeryLongLines`: 2 MB with no line breaks becomes lines of at most 1,000 characters, split at spaces where possible, and no text is lost.
 - [x] Fixed-width font bundled with the app, chosen so box-drawing characters line up (SIL Open Font License; add it to the credits). With wrap off, the whole guide scrolls sideways together.
-- [x] `ReaderScreen` saves the place 500 ms after scrolling stops and when the app is paused.
+- [x] `ReaderScreen` saves the place every 500 ms while scrolling and when the app is paused.
 - [x] Emulator tests: `reopensTheLastGuideAtTheSamePlace`; `twoGuidesKeepTheirOwnPlace`; `fontChangeKeepsTopLine`; `wrapChangeKeepsTopLine`.
 
 ### Task 1.5: HTML guides
@@ -330,8 +330,8 @@ object HtmlCleaner { fun clean(html: String, images: Map<String, String> = empty
 
 **Files:** `ui/Screens.kt` (only if S1 needs it), `docs/thor/stage1.md`
 
-- [ ] S1 found that AYN's setting is enough. Add no code; put the steps in the README.
-- [ ] Emulator test `opensTwoMegabyteGuide`: the first line is visible within 5 seconds. This is generous because emulators are slow; it only catches serious slowdowns.
+- [x] S1 found that AYN's setting is enough. Add no code; put the steps in the README.
+- [x] Emulator test `opensTwoMegabyteGuide`: the first line is visible within 5 seconds. This is generous because emulators are slow; it only catches serious slowdowns.
 - [ ] **Thor:** the manual checklist, then Q1 to Q3 with a release build. If Q1 is missed, add a baseline profile and measure again.
 
 ---

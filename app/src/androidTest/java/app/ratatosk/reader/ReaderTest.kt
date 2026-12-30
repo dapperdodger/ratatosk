@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -74,6 +75,23 @@ class ReaderTest {
         }
     }
 
+    @Test fun savesThePlaceWhileStillScrolling() {
+        val id = TestLibrary.add("Walkthrough", text("A"))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitFor("Walkthrough")
+            compose.onNodeWithText("Walkthrough").performClick()
+            waitFor("A line 0.")
+            for (line in 100..1_000 step 100) {
+                scrollTo(line)
+                compose.mainClock.advanceTimeBy(200)
+            }
+            // The app's clock stands still from here, so only what was saved along the way counts.
+            val end = SystemClock.uptimeMillis() + 3_000
+            while (place(id).unit < 700 && SystemClock.uptimeMillis() < end) Thread.sleep(50)
+            assertTrue("saved ${place(id).unit}", place(id).unit >= 700)
+        }
+    }
+
     @Test fun savesThePlaceAfterTheTextSizeChanged() {
         val id = TestLibrary.add("Walkthrough", text("A"))
         ActivityScenario.launch(MainActivity::class.java).use {
@@ -114,6 +132,20 @@ class ReaderTest {
                 }
                 place(html).offset > 0f
             }
+        }
+    }
+
+    /** Generous, because emulators are slow. It only catches serious slowdowns. */
+    @Test fun opensTwoMegabyteGuide() {
+        TestLibrary.add("Big", (0 until 30_000).joinToString("\n") { "Big line $it. ${"Go past the old well. ".repeat(3)}" }.also { assertTrue(it.length > 2_000_000) })
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitFor("Big")
+            compose.onNodeWithText("Big").performClick()
+            val start = SystemClock.uptimeMillis()
+            compose.waitUntilAtLeastOneExists(hasText("Big line 0.", substring = true), 5_000)
+            assertTrue(SystemClock.uptimeMillis() - start < 5_000)
+            scrollTo(29_000)
+            compose.onNodeWithText("Big line 29000.", substring = true).assertIsDisplayed()
         }
     }
 

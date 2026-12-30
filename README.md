@@ -10,6 +10,20 @@ A light, free game guide reader for the bottom screen of the AYN Thor. Keep a gu
 
 In Norse myth, Ratatosk is the squirrel that carries messages up and down the world tree.
 
+## Putting it on the Thor's bottom screen
+
+1. Hold Ratatosk's icon on the Thor's home screen.
+2. Choose the option for which screen it opens on, and pick the bottom one.
+3. Open Ratatosk, then start your game on the top screen.
+
+The Thor remembers this, including after sleep. Touching Ratatosk doesn't pause the game or take its controls.
+
+Ratatosk also runs on other devices with Android 13 or later, but it's only designed for and tested on the Thor.
+
+## Adding a guide
+
+Tap **Import a file** and choose a TXT, HTML or PDF file. Ratatosk keeps its own copy, so you can move or delete the original. An HTML file doesn't contain its pictures, so you'll see their descriptions instead.
+
 ## Plans
 
 - [Requirements](docs/REQUIREMENTS.md)

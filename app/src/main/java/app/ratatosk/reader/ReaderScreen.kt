@@ -1,5 +1,6 @@
 package app.ratatosk.reader
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.DropdownMenu
@@ -33,9 +34,8 @@ import app.ratatosk.ui.TopBar
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -66,6 +66,8 @@ private suspend fun load(app: RatatoskApp, id: Long): Loaded? {
 @Composable
 fun ReaderScreen(app: RatatoskApp, guideId: Long, prefs: Prefs, back: () -> Unit) {
     val loaded by produceState<Loaded?>(null, guideId) { value = load(app, guideId) }
+    // Android logs how long a launch took up to here.
+    ReportDrawnWhen { loaded != null }
     when (val it = loaded) {
         null -> TopBar("", back)
         is Loaded.Unreadable -> Column {
@@ -110,12 +112,16 @@ private fun ReaderBar(app: RatatoskApp, title: String, prefs: Prefs, back: () ->
     }
 }
 
-/** Saves the place half a second after it stops changing, when the app is paused, and on leaving the guide. */
-@OptIn(FlowPreview::class)
+/** Saves the place at most every half second while it changes, when the app is paused, and on leaving the guide. */
 @Composable
 private fun KeepPlace(app: RatatoskApp, guideId: Long, place: () -> Place) {
     fun save() { val now = place(); app.scope.launch { app.library.savePlace(guideId, now) } }
-    LaunchedEffect(guideId) { snapshotFlow(place).distinctUntilChanged().drop(1).debounce(500).collect { save() } }
+    LaunchedEffect(guideId) {
+        snapshotFlow(place).drop(1).conflate().collect {
+            save()
+            delay(500)
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { save() }
     DisposableEffect(guideId) { onDispose { save() } }
 }
