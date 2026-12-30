@@ -271,11 +271,11 @@ sealed interface ImportResult {
 class Importer { suspend fun read(uri: Uri): ImportResult }
 ```
 
-- [ ] `fileKind` tests: `%PDF-` is PDF whatever the extension; `<!doctype html` or `<html` is HTML; readable text is TXT; a PNG renamed `.txt` is null.
-- [ ] `guessNames` tests: `"Chrono Trigger - Walkthrough.txt"` gives ("Chrono Trigger", "Walkthrough"); `"chrono_trigger_faq.txt"` gives ("chrono trigger", "faq"); `"guide.pdf"` gives ("", "guide"), and the dialog then requires a game name.
-- [ ] `Importer` tests: empty, unsupported and unreadable files each give their own message and leave the library unchanged; the same bytes twice give `AlreadyHere`; an `IOException` halfway leaves staging empty and adds no row.
-- [ ] The dialog offers existing games as suggestions while typing.
-- [ ] Emulator test: `importsEachKindUnderItsGame`, using a test content provider.
+- [x] `fileKind` tests: `%PDF-` is PDF whatever the extension; `<!doctype html` or `<html` is HTML; readable text is TXT; a PNG renamed `.txt` is null.
+- [x] `guessNames` tests: `"Chrono Trigger - Walkthrough.txt"` gives ("Chrono Trigger", "Walkthrough"); `"chrono_trigger_faq.txt"` gives ("chrono trigger", "faq"); `"guide.pdf"` gives ("", "guide"), and the dialog then requires a game name.
+- [x] `Importer` tests: empty, unsupported and unreadable files each give their own message and leave the library unchanged; the same bytes twice give `AlreadyHere`; an `IOException` halfway leaves staging empty and adds no row.
+- [x] The dialog offers existing games as suggestions while typing.
+- [x] Emulator test: `importsEachKindUnderItsGame`, using a test content provider.
 
 ### Task 1.4: Text guides
 

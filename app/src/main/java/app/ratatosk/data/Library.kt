@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
 class NewPart(val title: String?, val pageKey: String?, val staged: File, val sha256: String)
 
 /** A guide that is ready to add. All its files are in one folder from [FileStore.stage]. */
-class NewGuide(
+data class NewGuide(
     val game: String,
     val title: String,
     val kind: Kind,

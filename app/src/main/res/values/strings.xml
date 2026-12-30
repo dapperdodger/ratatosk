@@ -5,6 +5,16 @@
     <string name="start_message">Keep a guide open while you play</string>
     <string name="import_file">Import a file</string>
 
+    <string name="importing">Importing…</string>
+    <string name="import_title">Add guide</string>
+    <string name="import_empty">This file is empty. Choose another one.</string>
+    <string name="import_unsupported">Ratatosk can\'t open this kind of file. Choose a TXT, HTML or PDF file.</string>
+    <string name="import_unreadable">This file couldn\'t be read. Copy it to this device, then try again.</string>
+    <string name="import_no_space">The guide couldn\'t be saved. Free up some storage space, then try again.</string>
+    <string name="import_no_picker">This device has no app for choosing files. Install a file manager, then try again.</string>
+    <string name="import_already_here">You already have this guide, so it was opened instead of being added again.</string>
+    <string name="ok">OK</string>
+
     <string name="library">Library</string>
     <string name="menu">Menu</string>
     <string name="light_theme">Light theme</string>

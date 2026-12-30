@@ -1,7 +1,6 @@
 package app.ratatosk.ui
 
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +13,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,7 +65,7 @@ fun LibraryScreen(shelves: List<GameWithItems>, dark: Boolean, actions: LibraryA
                     MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall,
                 )
             }
-            items(shelf.guides, { "guide ${it.id}" }) { GuideRow(shelf.game.name, it, actions) }
+            items(shelf.guides, { "guide ${it.id}" }) { GuideRow(shelf.game.name, it, shelves.map { s -> s.game.name }, actions) }
         }
     }
 }
@@ -75,7 +73,7 @@ fun LibraryScreen(shelves: List<GameWithItems>, dark: Boolean, actions: LibraryA
 private enum class Doing { NOTHING, CHOOSING, RENAMING, DELETING }
 
 @Composable
-private fun GuideRow(game: String, guide: Guide, actions: LibraryActions) {
+private fun GuideRow(game: String, guide: Guide, games: List<String>, actions: LibraryActions) {
     var doing by rememberSaveable { mutableStateOf(Doing.NOTHING) }
     val done = { doing = Doing.NOTHING }
     Box(
@@ -93,7 +91,7 @@ private fun GuideRow(game: String, guide: Guide, actions: LibraryActions) {
         }
     }
     when (doing) {
-        Doing.RENAMING -> NamesDialog(stringResource(R.string.rename), game, guide.title, done) { newGame, title ->
+        Doing.RENAMING -> NamesDialog(stringResource(R.string.rename), game, guide.title, games, done) { newGame, title ->
             done()
             actions.rename(guide.id, newGame, title)
         }
@@ -105,27 +103,6 @@ private fun GuideRow(game: String, guide: Guide, actions: LibraryActions) {
         )
         else -> {}
     }
-}
-
-/** Asks for the game and guide names. Both are needed. */
-@Composable
-fun NamesDialog(heading: String, game: String, title: String, cancel: () -> Unit, save: (game: String, title: String) -> Unit) {
-    var newGame by rememberSaveable { mutableStateOf(game) }
-    var newTitle by rememberSaveable { mutableStateOf(title) }
-    AlertDialog(
-        onDismissRequest = cancel,
-        title = { Text(heading) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(newGame, { newGame = it }, label = { Text(stringResource(R.string.game_name)) }, singleLine = true)
-                OutlinedTextField(newTitle, { newTitle = it }, label = { Text(stringResource(R.string.guide_name)) }, singleLine = true)
-            }
-        },
-        confirmButton = {
-            TextButton({ save(newGame, newTitle) }, enabled = newGame.isNotBlank() && newTitle.isNotBlank()) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(cancel) { Text(stringResource(R.string.cancel)) } },
-    )
 }
 
 @Composable
