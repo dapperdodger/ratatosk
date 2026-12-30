@@ -24,7 +24,7 @@ object ChapterDetector {
 
     /** [checkpoint] is called now and then, and may throw to stop this. */
     fun detect(lines: List<String>, checkpoint: () -> Unit = {}): List<Chapter> =
-        sequenceOf(::byCode, ::byNumber, ::byTitle, ::byRule).map { checkpoint(); it(lines) }.firstOrNull { isReliable(it, lines.size) }.orEmpty()
+        sequenceOf(::byCode, ::byNumber, ::byTitle, ::byRule, ::byCount).map { checkpoint(); it(lines) }.firstOrNull { isReliable(it, lines.size) }.orEmpty()
 
     private fun isReliable(chapters: List<Chapter>, lines: Int): Boolean {
         if (chapters.size < 3 || chapters.size * 15 > lines) return false
@@ -106,6 +106,24 @@ object ChapterDetector {
             isRule(lines.getOrNull(it + 1)) && lines.getOrNull(it - 1).let { above -> above.isNullOrBlank() || isRule(above) } &&
             !COLUMNS.containsMatchIn(title)
     }.map { chapter(tidy(lines[it]), 1, it) }
+
+    /** Numbered headings alone between empty lines, where each number follows from the one before: 1, 2, 2.1, 2.2, 3. */
+    private fun byCount(lines: List<String>): List<Chapter> {
+        val alone = lines.indices.filter { lines[it].isNotBlank() && lines.getOrNull(it - 1).isNullOrBlank() && lines.getOrNull(it + 1).isNullOrBlank() }
+        val numbered = alone.mapNotNull { line ->
+            val title = tidy(lines[line])
+            if (title.length > LONGEST_TITLE || title.last() in ".,;") null else numberOf(title)?.let { Triple(it, title, line) }
+        }
+        var last = emptyList<Int>()
+        val chapters = numbered.filter { (number) -> follows(last, number).also { if (it) last = number } }
+        // Steps start again at 1 all the time, so most of them don't follow.
+        if (chapters.size * 3 < numbered.size * 2) return emptyList()
+        return chapters.map { (number, title, line) -> chapter(title, number.size, line) }
+    }
+
+    /** 2.1 is followed by 2.1.1, 2.2 or 3. */
+    private fun follows(last: List<Int>, next: List<Int>): Boolean =
+        next == last + 1 || last.indices.any { next == last.take(it) + (last[it] + 1) }
 
     private fun isRule(line: String?) = line != null && RULE.matches(line.trim())
 

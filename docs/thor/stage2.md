@@ -33,3 +33,9 @@ Test build 21, on 2026-12-30:
 | Speed | Smooth |
 
 Changed after this: typing only counts matches, and the guide moves when the search key or an arrow is tapped. Backspace also deletes a letter after a tapped suggestion. The letters that stay on screen could not be reproduced on an Android 13 emulator, with one or two screens. The search box now uses a newer kind of text field, to be checked on the Thor. Chapters are found from a plain contents list. Contents has Top and Bottom. Controller scrolling was removed.
+
+## Test build 23
+
+- Deleted letters disappear at once in the search box, which uses the newer text field. They still stayed on screen in the rename box, which used the older one. So the older kind is the cause, and nothing uses it any more.
+- A search without matches leaves the guide where it was, and Top and Bottom work.
+- The guide without chapters was the NetHack Guidebook. Its headings are only numbered, without a contents list or lines of dashes. Numbered headings on their own are now found when each number follows from the one before.

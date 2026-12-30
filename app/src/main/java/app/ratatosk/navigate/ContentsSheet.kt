@@ -16,13 +16,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,7 +31,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +45,7 @@ import app.ratatosk.data.Bookmark
 import app.ratatosk.data.Chapter
 import app.ratatosk.data.Place
 import app.ratatosk.ui.MenuItem
+import app.ratatosk.ui.NameField
 import app.ratatosk.ui.TopBar
 
 /** The one place to jump from: the top and [bottom], the person's bookmarks, then the guide's chapters. [chapters] is null while they are looked for. */
@@ -124,12 +124,12 @@ private fun BookmarkRow(bookmark: Bookmark, spot: String?, open: () -> Unit, ren
 
 @Composable
 private fun RenameDialog(old: String, cancel: () -> Unit, save: (String) -> Unit) {
-    var name by rememberSaveable { mutableStateOf(old) }
+    val name = rememberTextFieldState(old)
     AlertDialog(
         cancel,
         properties = DialogProperties(dismissOnClickOutside = false),
-        text = { OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.bookmark_name)) }, singleLine = true) },
-        confirmButton = { TextButton({ save(name) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.save)) } },
+        text = { NameField(name, R.string.bookmark_name) },
+        confirmButton = { TextButton({ save(name.text.toString()) }, enabled = name.text.isNotBlank()) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(cancel) { Text(stringResource(R.string.cancel)) } },
     )
 }

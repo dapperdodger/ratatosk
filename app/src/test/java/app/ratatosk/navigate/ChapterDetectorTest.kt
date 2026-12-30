@@ -70,6 +70,24 @@ class ChapterDetectorTest {
         assertEquals(titles, ChapterDetector.detect(lines).map { it.title })
     }
 
+    /** Some guides have no contents list and no lines of dashes. Lists and tables with numbers can be in between. */
+    @Test fun findsNumbersThatOnlyCountUp() {
+        val text = List(12) { "     Go past the old well." }
+        val lines = listOf("1.  Introduction", "2.  Which way?", "2.1.  The Mill", "0. A lamp", "2.2.  The Well (north)", "2.2.1.  Rope", "7. A coin", "3.  Items")
+            .flatMap { listOf("", "     $it", "") + text }
+        val found = ChapterDetector.detect(lines)
+        assertEquals(listOf("1. Introduction", "2. Which way?", "2.1. The Mill", "2.2. The Well (north)", "2.2.1. Rope", "3. Items"), found.map { it.title })
+        assertEquals(listOf(1, 1, 2, 2, 3, 1), found.map { it.level })
+        assertEquals("     2.1.  The Mill", lines[found[2].place.unit])
+    }
+
+    @Test fun findsNothingInStepsWithTextBetween() {
+        val text = List(6) { "Go past the old well." }
+        val area = listOf("1. Open the gate", "2. Find the rope", "3. Climb down").flatMap { listOf("", it, "") + text }
+        assertEquals(0, ChapterDetector.detect(area + area + area).size)
+        assertEquals(0, ChapterDetector.detect(area.map { if (it.firstOrNull()?.isDigit() == true) "$it." else it }).size)
+    }
+
     /** Took 20 seconds on a PC. */
     @Test(timeout = 5_000) fun mapsAndIndentedLinesAreQuick() {
         ChapterDetector.detect(List(20_000) { if (it % 2 == 0) "#" + " ".repeat(60) + "#" else " ".repeat(40) + "Go past the old well." })
