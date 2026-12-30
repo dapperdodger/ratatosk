@@ -32,15 +32,15 @@ object HtmlCleaner {
         .addAttributes("th", "colspan", "rowspan")
         .addProtocols("a", "href", "#")
 
-    /** [images] gives the local file name for each saved image's address. */
-    fun clean(html: String, images: Map<String, String> = emptyMap()): CleanHtml {
+    /** [images] gives the local file name for each saved image's address. [address] is the page's own, so that links to parts of it work. */
+    fun clean(html: String, images: Map<String, String> = emptyMap(), address: String? = null): CleanHtml {
         val page = Jsoup.parse(html)
         page.select(DROPPED).remove()
         for (image in page.select("img")) {
             val file = images[image.attr("abs:src")] ?: images[image.attr("src")]
             if (file != null) image.attr("src", file) else image.replaceWith(TextNode(image.attr("alt")))
         }
-        val headings = number(page)
+        val headings = number(page, address)
 
         val clean = Cleaner(allowed).clean(page)
         clean.outputSettings(Document.OutputSettings().prettyPrint(false))
@@ -48,7 +48,7 @@ object HtmlCleaner {
     }
 
     /** Gives headings and link targets new IDs, and makes every other link plain text. */
-    private fun number(page: Document): List<Heading> {
+    private fun number(page: Document, address: String?): List<Heading> {
         val spots = HashMap<String, Element>()
         for (it in page.select("[id]")) spots.putIfAbsent(it.id(), it)
         for (it in page.select("a[name]")) spots.putIfAbsent(it.attr("name"), it)
@@ -61,7 +61,7 @@ object HtmlCleaner {
         val targets = HashMap<Element, String>()
         var count = 0
         for (link in page.select("a")) {
-            val target = link.attr("href").takeIf { it.startsWith("#") }?.let { spots[it.drop(1)] ?: spots[decoded(it.drop(1))] }
+            val target = link.attr("href").removePrefix(address.orEmpty()).takeIf { it.startsWith("#") }?.let { spots[it.drop(1)] ?: spots[decoded(it.drop(1))] }
             if (target == null) {
                 link.removeAttr("href")
             } else {

@@ -16,6 +16,14 @@ class FileKindTest {
         assertEquals(Kind.HTML, kind("guide.txt", "<?xml version='1.0'?><!-- saved page --><html>"))
     }
 
+    @Test fun savedWebPagesByContent() {
+        val start = "From: <Saved by Blink>\r\nContent-Type: multipart/related;\r\n\tboundary=\"x\"\r\n\r\n--x"
+        assertEquals(Kind.HTML, kind("guide", start))
+        assertEquals(Kind.HTML, kind("guide.mhtml", "$start\u0000\u0001"))
+        assertEquals(Kind.TXT, kind("guide.txt", "How to save a page\n\n$start"))
+        assertEquals(Kind.TXT, kind("guide.txt", "From: Ann\nContent-Type: text/plain\n\nContent-Type: multipart/related"))
+    }
+
     @Test fun htmlFragmentByExtension() {
         assertEquals(Kind.HTML, kind("guide.HTM", "<h1>Boss</h1>"))
         assertEquals(Kind.TXT, kind("guide.txt", "<h1>Boss</h1>"))

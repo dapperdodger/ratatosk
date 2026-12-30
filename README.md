@@ -22,7 +22,7 @@ Ratatosk also runs on other devices with Android 13 or later, but it's only desi
 
 ## Adding a guide
 
-Tap **Import a file** and choose a TXT, HTML or PDF file. Ratatosk keeps its own copy, so you can move or delete the original. An HTML file doesn't contain its pictures, so you'll see their descriptions instead.
+Tap **Import a file** and choose a TXT, HTML or PDF file, or a web page saved by Chrome (MHTML). Ratatosk keeps its own copy, so you can move or delete the original. Pictures in web pages aren't shown yet, so you'll see their descriptions instead.
 
 ## Plans
 

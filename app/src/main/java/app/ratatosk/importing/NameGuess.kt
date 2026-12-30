@@ -2,7 +2,7 @@ package app.ratatosk.importing
 
 private const val WORD = "(?:strategy guide|walkthrough|guide|faqs?|maps?)"
 private val GUIDE_WORDS = Regex("""^(.*?)\s*\b($WORD(?:[\s/&-]+$WORD)*(?:\s+v?\d+(?:\.\d+)*)?)$""", RegexOption.IGNORE_CASE)
-private val EXTENSION = Regex("""\.(?:txt|text|faq|html?|xhtml|pdf)$""", RegexOption.IGNORE_CASE)
+private val EXTENSION = Regex("""\.(?:txt|text|faq|html?|xhtml|mht|mhtml|pdf)$""", RegexOption.IGNORE_CASE)
 
 /** Suggests a game and a guide title. The game is empty if the name doesn't give one. */
 fun guessNames(fileName: String): Pair<String, String> {

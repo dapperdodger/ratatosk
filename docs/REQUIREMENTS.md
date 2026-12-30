@@ -80,7 +80,7 @@ Every feature is judged against these. If a feature conflicts with them, the fea
 | ID | Requirement |
 |---|---|
 | R1 | The library lists games, and each game lists its guides. |
-| R2 | Import TXT, HTML and PDF files using Android's file picker. |
+| R2 | Import TXT, HTML and PDF files, and web pages saved by Chrome (MHTML), using Android's file picker. |
 | R3 | On import, the app suggests a game and guide name from the file name. Both can be changed then or later. |
 | R4 | TXT guides keep their exact layout in a fixed-width font, so ASCII maps and tables line up. Common text encodings are detected. |
 | R5 | In TXT guides, wide lines can either scroll sideways or wrap. **[P]** |

@@ -8,6 +8,7 @@ class NameGuessTest {
 
     @Test fun splitsAtADash() {
         check("Chrono Trigger - Walkthrough.txt", "Chrono Trigger", "Walkthrough")
+        check("Zelda - Cave.mhtml", "Zelda", "Cave")
         check("Zelda - Bosses - Hard mode.pdf", "Zelda", "Bosses - Hard mode")
     }
 

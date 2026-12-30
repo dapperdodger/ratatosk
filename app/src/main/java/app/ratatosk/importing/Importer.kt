@@ -67,6 +67,7 @@ class Importer(
             // Checked before copying the rest, so a video picked by mistake is refused at once.
             val kind = fileKind(name, head) ?: return@withContext ImportResult.Failed(R.string.import_unsupported)
 
+            val archive = kind == Kind.HTML && WebArchive.matches(String(head, Charsets.ISO_8859_1))
             val hash = MessageDigest.getInstance("SHA-256")
             val staged = File(folder, "1.${kind.name.lowercase()}")
             staged.outputStream().use { out ->
@@ -77,7 +78,7 @@ class Importer(
                 while (count >= 0) {
                     ensureActive()
                     total += count
-                    if (total > longest(kind)) return@withContext ImportResult.Failed(R.string.import_too_big)
+                    if (total > if (archive) LONGEST_ARCHIVE else longest(kind)) return@withContext ImportResult.Failed(R.string.import_too_big)
                     hash.update(buffer, 0, count)
                     out.write(buffer, 0, count)
                     count = reading { it.read(buffer) }
@@ -86,7 +87,14 @@ class Importer(
             val sha256 = hash.digest().joinToString("") { b -> "%02x".format(b) }
             library.findByHash(sha256)?.let { guide -> return@withContext ImportResult.AlreadyHere(guide.id) }
             if (kind == Kind.HTML) {
-                val page = clean(staged.readBytes())
+                val page = if (archive) {
+                    val web = staged.inputStream().buffered().use { WebArchive.read(it, longest(kind)) }
+                        ?: return@withContext ImportResult.Failed(R.string.import_no_text)
+                    if (web.tooLong) return@withContext ImportResult.Failed(R.string.import_too_big)
+                    clean(web.html, web.charset, web.address)
+                } else {
+                    clean(staged.readBytes())
+                }
                 if (page.text.isBlank()) return@withContext ImportResult.Failed(R.string.import_no_text)
                 staged.writeText(page.body)
             }
@@ -102,11 +110,11 @@ class Importer(
         }
     }
 
-    private fun clean(bytes: ByteArray): CleanHtml {
-        val named = CHARSET.find(String(bytes, 0, minOf(bytes.size, 4_096), Charsets.ISO_8859_1))?.groupValues?.get(1)
-        val charset = try { named?.let(Charset::forName) } catch (_: IllegalArgumentException) { null }
+    private fun clean(bytes: ByteArray, charset: String? = null, address: String? = null): CleanHtml {
+        val named = charset ?: CHARSET.find(String(bytes, 0, minOf(bytes.size, 4_096), Charsets.ISO_8859_1))?.groupValues?.get(1)
+        val otherwise = try { named?.let(Charset::forName) } catch (_: IllegalArgumentException) { null }
         // Web browsers read ISO-8859-1 as Windows-1252 too.
-        return HtmlCleaner.clean(decodeText(bytes, charset?.takeIf { it != Charsets.ISO_8859_1 } ?: WINDOWS_1252))
+        return HtmlCleaner.clean(decodeText(bytes, otherwise?.takeIf { it != Charsets.ISO_8859_1 } ?: WINDOWS_1252), address = address)
     }
 
     private fun nameOf(uri: Uri): String =
@@ -128,6 +136,9 @@ class Importer(
             Kind.HTML -> 5L * 1024 * 1024
             Kind.PDF -> Long.MAX_VALUE
         }
+
+        /** Includes the pictures, which are not kept. */
+        const val LONGEST_ARCHIVE = 100L * 1024 * 1024
 
         val CHARSET = Regex("""charset\s*=\s*["']?([\w-]+)""", RegexOption.IGNORE_CASE)
     }

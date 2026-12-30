@@ -6,6 +6,7 @@ import app.ratatosk.data.Kind
 fun fileKind(name: String, head: ByteArray): Kind? {
     val start = String(head, Charsets.ISO_8859_1)
     if (start.startsWith("%PDF-")) return Kind.PDF
+    if (WebArchive.matches(start)) return Kind.HTML
     val utf16 = start.startsWith("\u00FF\u00FE") || start.startsWith("\u00FE\u00FF")
     if (!utf16 && start.any(::notText) || start.startsWith("{\\rtf")) return null
 
