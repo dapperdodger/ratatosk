@@ -86,6 +86,31 @@ class Library(private val db: Db, private val files: FileStore) {
 
     suspend fun savePlace(guideId: Long, place: Place) = dao.savePlace(guideId, place.part, place.unit, place.offset)
 
+    /** The file for a PDF's text. It's complete if the guide's text state is READY. */
+    fun textFile(guideId: Long): File = files.file(folder(guideId), "text.txt")
+
+    suspend fun setText(guideId: Long, state: TextState, chapters: List<Chapter>) = db.withTransaction {
+        if (dao.guide(guideId) == null) return@withTransaction
+        dao.deleteChapters(guideId)
+        dao.insertChapters(chapters.map { it.copy(guideId = guideId) })
+        dao.setTextState(guideId, state)
+    }
+
+    suspend fun chapters(guideId: Long): List<Chapter> = dao.chapters(guideId)
+
+    /** By place in the guide. */
+    fun bookmarks(guideId: Long): Flow<List<Bookmark>> = dao.bookmarks(guideId)
+
+    /** False if there already is one at exactly this place. */
+    suspend fun addBookmark(guideId: Long, name: String, place: Place): Boolean = db.withTransaction {
+        if (dao.bookmarksAt(guideId, place.part, place.unit, place.offset) > 0) return@withTransaction false
+        dao.insert(Bookmark(guideId = guideId, name = name, createdAt = System.currentTimeMillis(), place = place))
+        true
+    }
+
+    suspend fun renameBookmark(id: Long, name: String) = dao.renameBookmark(id, name.trim())
+    suspend fun deleteBookmark(id: Long) = dao.deleteBookmark(id)
+
     /** Clears whatever a killed import or delete left behind. Call once at launch, before anything is imported. */
     suspend fun cleanUp() = change { files.cleanUp(dao.guideIds().map(::folder).toSet()) }
 

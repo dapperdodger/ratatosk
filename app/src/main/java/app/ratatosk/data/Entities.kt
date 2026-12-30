@@ -64,6 +64,18 @@ data class Chapter(
     @Embedded(prefix = "place_") val place: Place,
 )
 
+@Entity(
+    foreignKeys = [ForeignKey(Guide::class, ["id"], ["guideId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("guideId")],
+)
+data class Bookmark(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val guideId: Long,
+    val name: String,
+    val createdAt: Long,
+    @Embedded(prefix = "place_") val place: Place,
+)
+
 data class GameWithItems(
     @Embedded val game: Game,
     @Relation(parentColumn = "id", entityColumn = "gameId") val guides: List<Guide>,

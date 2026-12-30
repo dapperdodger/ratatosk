@@ -29,4 +29,15 @@ interface LibraryDao {
     @Query("SELECT * FROM GuidePart WHERE guideId = :guideId ORDER BY position") suspend fun parts(guideId: Long): List<GuidePart>
     @Insert suspend fun insertParts(parts: List<GuidePart>)
     @Insert suspend fun insertChapters(chapters: List<Chapter>)
+    @Query("SELECT * FROM Chapter WHERE guideId = :guideId ORDER BY id") suspend fun chapters(guideId: Long): List<Chapter>
+    @Query("DELETE FROM Chapter WHERE guideId = :guideId") suspend fun deleteChapters(guideId: Long)
+    @Query("UPDATE Guide SET textState = :state WHERE id = :id") suspend fun setTextState(id: Long, state: TextState)
+
+    @Query("SELECT * FROM Bookmark WHERE guideId = :guideId ORDER BY place_part, place_unit, place_offset")
+    fun bookmarks(guideId: Long): Flow<List<Bookmark>>
+    @Query("SELECT COUNT(*) FROM Bookmark WHERE guideId = :guideId AND place_part = :part AND place_unit = :unit AND ABS(place_offset - :offset) < 0.0001")
+    suspend fun bookmarksAt(guideId: Long, part: Int, unit: Int, offset: Float): Int
+    @Insert suspend fun insert(bookmark: Bookmark): Long
+    @Query("UPDATE Bookmark SET name = :name WHERE id = :id") suspend fun renameBookmark(id: Long, name: String)
+    @Query("DELETE FROM Bookmark WHERE id = :id") suspend fun deleteBookmark(id: Long)
 }

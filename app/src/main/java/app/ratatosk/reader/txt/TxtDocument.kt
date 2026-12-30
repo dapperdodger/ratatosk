@@ -5,7 +5,7 @@ import app.ratatosk.data.decodeText
 /** A text guide as lines, ready to show. */
 class TxtDocument(val lines: List<String>) {
     /** The width of the widest line, in characters of the fixed-width font. */
-    val widest: Int = lines.maxOfOrNull { line -> line.sumOf { cells(it) } } ?: 0
+    val widest: Int = lines.maxOfOrNull { line -> cells(line) } ?: 0
 
     companion object {
         private const val LONGEST = 1_000
@@ -16,6 +16,8 @@ class TxtDocument(val lines: List<String>) {
             for (line in decodeText(bytes).removeSuffix("\n").splitToSequence("\r\n", "\n", "\r")) addTo(lines, tidy(line))
             return TxtDocument(lines)
         }
+
+        fun cells(text: String): Int = text.sumOf { cells(it) }
 
         /** Chinese, Japanese and Korean are twice as wide, and so may be symbols that the font doesn't have. An emoji is two chars. */
         private fun cells(c: Char): Int = when (c) {

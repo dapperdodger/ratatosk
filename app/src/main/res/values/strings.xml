@@ -42,6 +42,33 @@
     <string name="page_of">Page %1$d of %2$d</string>
     <string name="file_missing">This guide\'s file is missing. Delete the guide, then import it again.</string>
 
+    <string name="search">Search</string>
+    <string name="search_hint">Search this guide</string>
+    <string name="close_search">Close search</string>
+    <string name="previous_match">Previous match</string>
+    <string name="next_match">Next match</string>
+    <string name="no_matches">No matches</string>
+    <string name="match_of">%1$d of %2$d</string>
+    <plurals name="match_page_of">
+        <item quantity="one">%1$d of %2$d page</item>
+        <item quantity="other">%1$d of %2$d pages</item>
+    </plurals>
+    <string name="pdf_no_text">This PDF can\'t be searched, because it has no text. It may be made of pictures.</string>
+    <string name="pdf_preparing">This PDF is still being prepared for search. This can take a minute the first time.</string>
+
+    <string name="contents">Contents</string>
+    <string name="chapters">Chapters</string>
+    <string name="finding_chapters">Looking for chapters…</string>
+    <string name="no_chapters">No chapters found in this guide. Try search, or add bookmarks.</string>
+    <string name="bookmarks">Bookmarks</string>
+    <string name="bookmark_add">Bookmark this spot</string>
+    <string name="bookmark_added">Bookmark added: %1$s</string>
+    <string name="bookmark_exists">You already have a bookmark here.</string>
+    <string name="bookmark_menu">Options for %1$s</string>
+    <string name="bookmark_name">Bookmark name</string>
+    <string name="spot_percent">%1$d%% of the way</string>
+    <string name="spot_page">Page %1$d</string>
+
     <string name="about">About</string>
     <string name="version">Ratatosk %1$s (build %2$d)</string>
     <string name="donate">Donate</string>
@@ -51,5 +78,5 @@
     <string name="projects_url" translatable="false" />
     <string name="license">Ratatosk is free software under the GNU General Public License, version 3 or later. It comes with no warranty.</string>
     <string name="credits_heading">Made with</string>
-    <string name="credits">Kotlin and Android Jetpack (Apache License 2.0)\nInconsolata by the Inconsolata Project Authors (SIL Open Font License 1.1)\njsoup by Jonathan Hedley (MIT License)</string>
+    <string name="credits">Kotlin and Android Jetpack (Apache License 2.0)\nInconsolata by the Inconsolata Project Authors (SIL Open Font License 1.1)\njsoup by Jonathan Hedley (MIT License)\nPdfBox-Android by Tom Roush and Apache PDFBox (Apache License 2.0)</string>
 </resources>

@@ -39,10 +39,25 @@ import app.ratatosk.ui.Notice
 import java.io.ByteArrayInputStream
 import kotlin.math.roundToInt
 
+/** What can be done with a page while it's shown. */
+internal interface HtmlPage {
+    fun goTo(anchor: String)
+    fun goTo(share: Float)
+    fun scroll(px: Int)
+
+    /** Marks all matches, and goes to one. Reports which one that is, from 1, and how many there are. */
+    fun find(text: String, report: (Int, Int) -> Unit)
+    fun findNext(forward: Boolean)
+    fun stopFinding()
+}
+
 /** Where an HTML guide is scrolled to, as a share of its height. */
 @Stable
 class HtmlState(start: Place) {
     internal var share by mutableFloatStateOf(start.offset)
+
+    /** Null until the page is ready. */
+    internal var page by mutableStateOf<HtmlPage?>(null)
 
     /** False while the page is being laid out, and the place is being held. */
     var settled by mutableStateOf(false)
@@ -76,7 +91,10 @@ fun HtmlView(body: String, state: HtmlState, fontSp: Int, wrap: Boolean) {
                     stops++
                 } },
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-            onRelease = { it.destroy() },
+            onRelease = {
+                if (state.page === it) state.page = null
+                it.destroy()
+            },
             update = {
                 it.setBackgroundColor(colors.background.toArgb())
                 it.show(css, zoom)
@@ -112,7 +130,8 @@ internal fun ownFile(address: Uri): String? =
  * but this doesn't rely on that.
  */
 @SuppressLint("ViewConstructor")
-private class GuideWebView(context: Context, private val body: String, private val state: HtmlState, onGone: () -> Unit) : WebView(context) {
+private class GuideWebView(context: Context, private val body: String, private val state: HtmlState, onGone: () -> Unit) :
+    WebView(context), HtmlPage {
     private var css = ""
     private var loaded = false
     private var byShare = true
@@ -137,16 +156,22 @@ private class GuideWebView(context: Context, private val body: String, private v
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = respond(request.url)
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
 
-            override fun onPageFinished(view: WebView, url: String) = postVisualStateCallback(0, object : VisualStateCallback() {
-                override fun onComplete(requestId: Long) {
-                    loaded = true
-                    hold()
-                }
-            })
+            override fun onPageFinished(view: WebView, url: String) {
+                // Also called after going to a heading. Then there's nothing to wait for.
+                if (loaded) return
+                postVisualStateCallback(0, object : VisualStateCallback() {
+                    override fun onComplete(requestId: Long) {
+                        loaded = true
+                        state.page = this@GuideWebView
+                        hold()
+                    }
+                })
+            }
 
             /** Without this, a guide that is too much for the web view would close the app, at every launch. */
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 loaded = false
+                state.page = null
                 state.settled = false
                 onGone()
                 return true
@@ -161,12 +186,41 @@ private class GuideWebView(context: Context, private val body: String, private v
             this.css = css
             loaded = false
             range = 0
+            state.page = null
             state.settled = false
             alpha = 0f
             loadUrl(HOME)
         } else if (zoomed && loaded) {
             hold(byShare = false)
         }
+    }
+
+    override fun goTo(anchor: String) {
+        settle()
+        loadUrl("$HOME#$anchor")
+    }
+
+    override fun goTo(share: Float) {
+        state.share = share
+        hold()
+    }
+
+    override fun scroll(px: Int) {
+        if (!state.settled) settle()
+        scrollTo(scrollX, (scrollY + px).coerceIn(0, (computeVerticalScrollRange() - height).coerceAtLeast(0)))
+    }
+
+    override fun find(text: String, report: (Int, Int) -> Unit) {
+        if (!state.settled) settle()
+        setFindListener { active, count, done -> if (done) report(active + 1, count) }
+        findAllAsync(text)
+    }
+
+    override fun findNext(forward: Boolean) = super.findNext(forward)
+
+    override fun stopFinding() {
+        setFindListener(null)
+        clearMatches()
     }
 
     /** Runs on a background thread. Everything gets an answer here, so nothing ever goes to the network. */

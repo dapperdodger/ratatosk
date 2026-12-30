@@ -62,6 +62,8 @@ dependencies {
     implementation(libs.room.ktx)
     implementation(libs.datastore.preferences)
     implementation(libs.jsoup)
+    // Only needed for PDFs with a password, which are refused.
+    implementation(libs.pdfbox) { exclude(group = "org.bouncycastle") }
     ksp(libs.room.compiler)
 
     testImplementation(libs.junit)

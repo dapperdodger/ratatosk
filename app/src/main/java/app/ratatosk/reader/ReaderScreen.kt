@@ -3,28 +3,50 @@ package app.ratatosk.reader
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.ratatosk.R
 import app.ratatosk.RatatoskApp
 import app.ratatosk.attempt
+import app.ratatosk.data.Chapter
 import app.ratatosk.data.Guide
 import app.ratatosk.data.Kind
 import app.ratatosk.data.Place
 import app.ratatosk.data.Prefs
+import app.ratatosk.data.TextState
+import app.ratatosk.navigate.ChapterDetector
+import app.ratatosk.navigate.ContentsSheet
+import app.ratatosk.navigate.Finder
+import app.ratatosk.navigate.HtmlFinder
+import app.ratatosk.navigate.PdfFinder
+import app.ratatosk.navigate.SearchBar
+import app.ratatosk.navigate.TxtFinder
+import app.ratatosk.reader.html.HtmlCleaner
 import app.ratatosk.reader.html.HtmlState
 import app.ratatosk.reader.html.HtmlView
+import app.ratatosk.reader.pdf.PdfText
 import app.ratatosk.reader.pdf.PdfView
 import app.ratatosk.reader.txt.TxtDocument
 import app.ratatosk.reader.txt.TxtView
@@ -34,10 +56,12 @@ import app.ratatosk.ui.Notice
 import app.ratatosk.ui.TopBar
 import java.io.File
 import java.io.IOException
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private sealed interface Loaded {
@@ -68,35 +92,129 @@ fun ReaderScreen(app: RatatoskApp, guideId: Long, prefs: Prefs, back: () -> Unit
     val loaded by produceState<Loaded?>(null, guideId) { value = load(app, guideId) }
     // Android logs how long a launch took up to here.
     ReportDrawnWhen { loaded != null }
+    val scope = rememberCoroutineScope()
     when (val it = loaded) {
         null -> TopBar("", back)
         is Loaded.Unreadable -> Column {
             TopBar(it.guide.title, back)
             Notice(R.string.file_missing)
         }
-        is Loaded.Txt -> Column {
-            ReaderBar(app, it.guide.title, prefs, back)
+        is Loaded.Txt -> {
             val state = rememberSaveable(guideId, saver = ListPlace.Saver) { ListPlace(it.guide.place) }
-            KeepPlace(app, guideId) { state.place }
-            TxtView(it.doc, state, prefs.fontSp, prefs.wrap)
+            val finder = remember(it, state) { TxtFinder(it.doc.lines, state) }
+            val chapters by produceState<List<Chapter>?>(null, it) { value = withContext(Dispatchers.Default) { ChapterDetector.detect(it.doc.lines) } }
+            Reader(
+                app, it.guide, prefs, back, finder, chapters,
+                place = { state.place },
+                open = { place, _ -> scope.launch { state.jump(place) } },
+                spot = { place -> stringResource(R.string.spot_percent, place.unit * 100 / it.doc.lines.size) },
+                nameHere = { place -> it.doc.lines.drop(place.unit).take(10).map(String::trim).firstOrNull { line -> line.any(Char::isLetterOrDigit) }?.take(80) },
+            ) { TxtView(it.doc, state, prefs.fontSp, prefs.wrap, finder) }
         }
-        is Loaded.Pdf -> Column {
-            TopBar(it.guide.title, back)
+        is Loaded.Pdf -> {
             val state = rememberSaveable(guideId, saver = ListPlace.Saver) { ListPlace(it.guide.place) }
-            KeepPlace(app, guideId) { state.place }
-            PdfView(it.file, state)
+            var text by remember(it) { mutableStateOf(it.guide.textState) }
+            val chapters by produceState<List<Chapter>?>(null, it) {
+                if (text == TextState.PENDING) {
+                    app.preparePdf(guideId)
+                    text = app.library.guide(guideId)?.textState ?: text
+                }
+                value = app.library.chapters(guideId)
+            }
+            val finder = remember(it, state) { PdfFinder(state, { text }) { PdfText.read(app.library.textFile(guideId)) } }
+            Reader(
+                app, it.guide, prefs, back, finder, chapters,
+                place = { state.place },
+                open = { place, _ -> scope.launch { state.jump(place) } },
+                spot = { place -> stringResource(R.string.spot_page, place.unit + 1) },
+                ready = text,
+            ) { PdfView(it.file, state) }
         }
-        is Loaded.Html -> Column {
-            ReaderBar(app, it.guide.title, prefs, back)
+        is Loaded.Html -> {
             val state = rememberSaveable(guideId, saver = HtmlState.Saver) { HtmlState(it.guide.place) }
-            KeepPlace(app, guideId) { state.place }
-            HtmlView(it.body, state, prefs.fontSp, prefs.wrap)
+            val finder = remember(state) { HtmlFinder(state) }
+            // Only looked up once someone wants them, because a big page takes a moment.
+            var wanted by rememberSaveable { mutableStateOf(false) }
+            val chapters by produceState<List<Chapter>?>(null, it, wanted) {
+                if (wanted) value = withContext(Dispatchers.Default) {
+                    HtmlCleaner.headings(it.body).map { h -> Chapter(title = h.title, level = h.level, anchor = h.id, place = Place()) }
+                }
+            }
+            Reader(
+                app, it.guide, prefs, back, finder, chapters,
+                place = { state.place },
+                open = { place, anchor -> if (anchor != null) state.page?.goTo(anchor) else state.page?.goTo(place.offset) },
+                spot = { null },
+                ready = state.page,
+                onContents = { wanted = true },
+            ) { HtmlView(it.body, state, prefs.fontSp, prefs.wrap) }
+        }
+    }
+}
+
+/**
+ * The bars, search, contents and bookmarks around a guide. [spot] says where a place is, and [nameHere] suggests a name for
+ * a bookmark when no chapter is known. [ready] is what search waits for.
+ */
+@Composable
+private fun Reader(
+    app: RatatoskApp, guide: Guide, prefs: Prefs, back: () -> Unit, finder: Finder, chapters: List<Chapter>?,
+    place: () -> Place, open: (Place, String?) -> Unit, spot: @Composable (Place) -> String?, nameHere: (Place) -> String? = { null },
+    ready: Any? = Unit, onContents: () -> Unit = {}, view: @Composable () -> Unit,
+) {
+    KeepPlace(app, guide.id, place)
+    var query by rememberSaveable { mutableStateOf<String?>(null) }
+    var contents by rememberSaveable { mutableStateOf(false) }
+    val messages = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    fun say(text: String) { scope.launch { messages.currentSnackbarData?.dismiss(); messages.showSnackbar(text, duration = SnackbarDuration.Short) } }
+    val notSaved = { say(resources.getString(R.string.not_saved)) }
+    // A web page's headings have no known place.
+    fun chapterAt(place: Place) = chapters?.lastOrNull { it.anchor == null && it.place.unit <= place.unit }
+
+    fun bookmark() {
+        val here = place()
+        val name = chapterAt(here)?.title ?: nameHere(here) ?: when (guide.kind) {
+            Kind.PDF -> resources.getString(R.string.spot_page, here.unit + 1)
+            else -> resources.getString(R.string.spot_percent, (here.offset * 100).roundToInt())
+        }
+        app.scope.attempt(notSaved) {
+            val added = app.library.addBookmark(guide.id, name, here)
+            say(if (added) resources.getString(R.string.bookmark_added, name) else resources.getString(R.string.bookmark_exists))
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column {
+            val text = query
+            if (text != null) SearchBar(finder, text, ready, { query = it }) { query = null }
+            else TopBar(guide.title, back) {
+                IconAction(R.drawable.ic_search, R.string.search) { query = "" }
+                IconAction(R.drawable.ic_contents, R.string.contents) { contents = true; onContents() }
+                IconAction(R.drawable.ic_bookmark_add, R.string.bookmark_add, ::bookmark)
+                if (guide.kind != Kind.PDF) TextActions(app, prefs)
+            }
+            view()
+        }
+        SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+    }
+    if (contents) {
+        val bookmarks by remember { app.library.bookmarks(guide.id) }.collectAsState(null)
+        bookmarks?.let {
+            ContentsSheet(
+                it, chapters, chapterAt(place()), spot,
+                open = { to, anchor -> contents = false; open(to, anchor) },
+                rename = { id, name -> app.scope.attempt(notSaved) { app.library.renameBookmark(id, name) } },
+                delete = { id -> app.scope.attempt(notSaved) { app.library.deleteBookmark(id) } },
+                close = { contents = false },
+            )
         }
     }
 }
 
 @Composable
-private fun ReaderBar(app: RatatoskApp, title: String, prefs: Prefs, back: () -> Unit) = TopBar(title, back) {
+private fun TextActions(app: RatatoskApp, prefs: Prefs) {
     fun setFont(sp: Int) { app.scope.attempt { app.settings.setFontSp(sp) } }
     IconAction(R.drawable.ic_text_smaller, R.string.smaller_text) { setFont(prefs.fontSp - 2) }
     IconAction(R.drawable.ic_text_bigger, R.string.bigger_text) { setFont(prefs.fontSp + 2) }
