@@ -77,6 +77,37 @@ class ImporterTest {
         })
     }
 
+    private suspend fun html(html: ByteArray) =
+        (importer.read(file("Zelda - Page.html", html)) as ImportResult.Ready).guide.parts.single().staged.readText()
+
+    @Test fun htmlIsCleanedBeforeItIsKept() = runBlocking {
+        assertEquals("<h1 id=\"r-1\">Café</h1>", html("<html><script>bad()</script><h1 onclick=\"bad()\">Café</h1>".toByteArray()))
+    }
+
+    @Test fun htmlUsesTheEncodingItNames() = runBlocking {
+        val page = "<html><meta charset=\"shift_jis\"><p>洞窟</p>"
+        assertEquals("<p>洞窟</p>", html(page.toByteArray(charset("Shift_JIS"))))
+        assertEquals("<p>Café</p>", html("<html><p>Café</p>".toByteArray(charset("windows-1252"))))
+    }
+
+    @Test fun htmlWithoutTextIsRefused() = runBlocking {
+        assertFails(R.string.import_no_text, file("a.html", "<html><script>app()</script><div></div>".toByteArray()))
+    }
+
+    /** Opening it would run out of memory, and the app would do so again at every launch. */
+    @Test fun hugeTextIsRefused() = runBlocking {
+        assertFails(R.string.import_too_big, file("a.txt") {
+            object : InputStream() {
+                var left = 21_000_000
+                override fun read(): Int = if (left-- > 0) 'a'.code else -1
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    if (left <= 0) return -1
+                    val n = minOf(len, left); b.fill('a'.code.toByte(), off, off + n); left -= n; return n
+                }
+            }
+        })
+    }
+
     @Test fun theSameFileTwiceIsAlreadyHere() = runBlocking {
         val id = library.add((importer.read(file("Zelda FAQ.txt", "Hello".toByteArray())) as ImportResult.Ready).guide)
         val again = importer.read(file("Other name.txt", "Hello".toByteArray()))

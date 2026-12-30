@@ -2,7 +2,10 @@ package app.ratatosk.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -10,9 +13,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import app.ratatosk.R
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,3 +35,7 @@ fun IconAction(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Uni
 
 @Composable
 fun MenuItem(@StringRes label: Int, onClick: () -> Unit) = DropdownMenuItem({ Text(stringResource(label)) }, onClick)
+
+/** A message in place of a guide. */
+@Composable
+fun Notice(@StringRes text: Int) = Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) { Text(stringResource(text)) }

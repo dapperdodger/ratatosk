@@ -53,6 +53,35 @@ public class TestFiles extends ContentProvider {
         return cursor;
     }
 
+    private static final java.util.concurrent.atomic.AtomicInteger hits = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** "server" starts a web server and returns its port. "hits" returns how many connections it got. The first is its own. */
+    @Override public android.os.Bundle call(String method, String arg, android.os.Bundle extras) {
+        android.os.Bundle result = new android.os.Bundle();
+        if (method.equals("hits")) {
+            result.putInt("hits", hits.get());
+            return result;
+        }
+        try {
+            java.net.ServerSocket server = new java.net.ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"));
+            hits.set(0);
+            new Thread(() -> {
+                while (true) {
+                    try (java.net.Socket ignored = server.accept()) {
+                        hits.incrementAndGet();
+                    } catch (IOException e) {
+                        return;
+                    }
+                }
+            }).start();
+            new java.net.Socket("127.0.0.1", server.getLocalPort()).close();
+            result.putInt("port", server.getLocalPort());
+            return result;
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     @Override public String getType(Uri uri) { return null; }
     @Override public Uri insert(Uri uri, ContentValues values) { return null; }
     @Override public int delete(Uri uri, String selection, String[] args) { return 0; }

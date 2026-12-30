@@ -6,12 +6,18 @@ import android.provider.OpenableColumns
 import androidx.annotation.StringRes
 import app.ratatosk.R
 import app.ratatosk.data.FileStore
+import app.ratatosk.data.Kind
 import app.ratatosk.data.Library
 import app.ratatosk.data.NewGuide
 import app.ratatosk.data.NewPart
+import app.ratatosk.data.WINDOWS_1252
+import app.ratatosk.data.decodeText
+import app.ratatosk.reader.html.CleanHtml
+import app.ratatosk.reader.html.HtmlCleaner
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.nio.charset.Charset
 import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -66,8 +72,11 @@ class Importer(
                 val buffer = ByteArray(HEAD)
                 head.copyInto(buffer)
                 var count = head.size
+                var total = 0L
                 while (count >= 0) {
                     ensureActive()
+                    total += count
+                    if (kind != Kind.PDF && total > LONGEST_TEXT) return@withContext ImportResult.Failed(R.string.import_too_big)
                     hash.update(buffer, 0, count)
                     out.write(buffer, 0, count)
                     count = reading { it.read(buffer) }
@@ -75,9 +84,21 @@ class Importer(
             }
             val sha256 = hash.digest().joinToString("") { b -> "%02x".format(b) }
             library.findByHash(sha256)?.let { guide -> return@withContext ImportResult.AlreadyHere(guide.id) }
+            if (kind == Kind.HTML) {
+                val page = clean(staged.readBytes())
+                if (page.text.isBlank()) return@withContext ImportResult.Failed(R.string.import_no_text)
+                staged.writeText(page.body)
+            }
             val (game, title) = guessNames(name)
             ImportResult.Ready(NewGuide(game, title, kind, listOf(NewPart(null, null, staged, sha256)), emptyList()))
         }
+    }
+
+    private fun clean(bytes: ByteArray): CleanHtml {
+        val named = CHARSET.find(String(bytes, 0, minOf(bytes.size, 4_096), Charsets.ISO_8859_1))?.groupValues?.get(1)
+        val charset = try { named?.let(Charset::forName) } catch (_: IllegalArgumentException) { null }
+        // Web browsers read ISO-8859-1 as Windows-1252 too.
+        return HtmlCleaner.clean(decodeText(bytes, charset?.takeIf { it != Charsets.ISO_8859_1 } ?: WINDOWS_1252))
     }
 
     private fun nameOf(uri: Uri): String =
@@ -90,5 +111,11 @@ class Importer(
 
     private class Unreadable(cause: Exception? = null) : Exception(cause)
 
-    private companion object { const val HEAD = 64 * 1024 }
+    private companion object {
+        const val HEAD = 64 * 1024
+
+        /** Far more than any real guide. Text is read into memory whole, so there has to be a limit. */
+        const val LONGEST_TEXT = 20L * 1024 * 1024
+        val CHARSET = Regex("""charset\s*=\s*["']?([\w-]+)""", RegexOption.IGNORE_CASE)
+    }
 }

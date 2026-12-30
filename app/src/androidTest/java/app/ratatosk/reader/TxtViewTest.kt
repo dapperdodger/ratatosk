@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import app.ratatosk.data.Place
 import app.ratatosk.data.Prefs
 import app.ratatosk.reader.txt.TxtDocument
-import app.ratatosk.reader.txt.TxtState
 import app.ratatosk.reader.txt.TxtView
 import app.ratatosk.ui.RatatoskTheme
 import org.junit.Assert.assertEquals
@@ -30,12 +29,12 @@ class TxtViewTest {
     /** Lines of very different lengths, so wrapping changes their heights a lot. */
     private val doc = TxtDocument(List(2_000) { "Line $it " + "word ".repeat(it % 60) })
 
-    private fun show(place: Place) = TxtState(place).also { state ->
+    private fun show(place: Place) = ListPlace(place).also { state ->
         compose.setContent { RatatoskTheme { TxtView(doc, state, font, wrap) } }
         compose.waitForIdle()
     }
 
-    private fun assertAt(unit: Int, offset: Float, state: TxtState) {
+    private fun assertAt(unit: Int, offset: Float, state: ListPlace) {
         compose.waitForIdle()
         assertEquals(unit, state.place.unit)
         assertEquals(offset, state.place.offset, 0.05f)
@@ -62,7 +61,7 @@ class TxtViewTest {
     @Test fun eightyColumnsFitTheThorAtTheUsualSize() {
         compose.setContent {
             RatatoskTheme {
-                Box(Modifier.requiredWidth(538.dp)) { TxtView(TxtDocument(listOf("x".repeat(80))), TxtState(Place()), Prefs().fontSp, false) }
+                Box(Modifier.requiredWidth(538.dp)) { TxtView(TxtDocument(listOf("x".repeat(80))), ListPlace(Place()), Prefs().fontSp, false) }
             }
         }
         val sideways = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))

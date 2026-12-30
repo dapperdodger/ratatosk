@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.room.ktx)
     implementation(libs.datastore.preferences)
+    implementation(libs.jsoup)
     ksp(libs.room.compiler)
 
     testImplementation(libs.junit)

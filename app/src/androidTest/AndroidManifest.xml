@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only for the test's own local server. The app itself has no permissions. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application>
         <!-- Stands in for the file picker's files. -->
         <provider android:name="app.ratatosk.importing.TestFiles" android:authorities="app.ratatosk.testfiles" android:exported="true" />

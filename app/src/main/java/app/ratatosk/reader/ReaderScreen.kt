@@ -2,10 +2,7 @@ package app.ratatosk.reader
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -16,10 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.ratatosk.R
@@ -28,11 +21,13 @@ import app.ratatosk.data.Guide
 import app.ratatosk.data.Kind
 import app.ratatosk.data.Place
 import app.ratatosk.data.Prefs
+import app.ratatosk.reader.html.HtmlState
+import app.ratatosk.reader.html.HtmlView
 import app.ratatosk.reader.txt.TxtDocument
-import app.ratatosk.reader.txt.TxtState
 import app.ratatosk.reader.txt.TxtView
 import app.ratatosk.ui.IconAction
 import app.ratatosk.ui.MenuItem
+import app.ratatosk.ui.Notice
 import app.ratatosk.ui.TopBar
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +42,9 @@ private sealed interface Loaded {
     class Txt(val guide: Guide, val doc: TxtDocument) : Loaded
     class Unreadable(val guide: Guide) : Loaded
 
-    /** HTML and PDF guides, until their readers are built. */
+    class Html(val guide: Guide, val body: String) : Loaded
+
+    /** PDF guides, until their reader is built. */
     class TitleOnly(val guide: Guide) : Loaded
 }
 
@@ -57,6 +54,7 @@ private suspend fun load(app: RatatoskApp, id: Long): Loaded? {
         try {
             when (guide.kind) {
                 Kind.TXT -> Loaded.Txt(guide, TxtDocument.decode(app.library.files(id).single().readBytes()))
+                Kind.HTML -> Loaded.Html(guide, app.library.files(id).single().readText())
                 else -> Loaded.TitleOnly(guide)
             }
         } catch (_: IOException) {
@@ -73,13 +71,19 @@ fun ReaderScreen(app: RatatoskApp, guideId: Long, prefs: Prefs, back: () -> Unit
         is Loaded.TitleOnly -> TopBar(it.guide.title, back)
         is Loaded.Unreadable -> Column {
             TopBar(it.guide.title, back)
-            Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) { Text(stringResource(R.string.file_missing)) }
+            Notice(R.string.file_missing)
         }
         is Loaded.Txt -> Column {
             ReaderBar(app, it.guide.title, prefs, back)
-            val state = rememberSaveable(guideId, saver = TxtState.Saver) { TxtState(it.guide.place) }
+            val state = rememberSaveable(guideId, saver = ListPlace.Saver) { ListPlace(it.guide.place) }
             KeepPlace(app, guideId) { state.place }
             TxtView(it.doc, state, prefs.fontSp, prefs.wrap)
+        }
+        is Loaded.Html -> Column {
+            ReaderBar(app, it.guide.title, prefs, back)
+            val state = rememberSaveable(guideId, saver = HtmlState.Saver) { HtmlState(it.guide.place) }
+            KeepPlace(app, guideId) { state.place }
+            HtmlView(it.body, state, prefs.fontSp, prefs.wrap)
         }
     }
 }

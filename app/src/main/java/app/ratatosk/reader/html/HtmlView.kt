@@ -1,0 +1,211 @@
+package app.ratatosk.reader.html
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.net.Uri
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.ViewGroup.LayoutParams
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.viewinterop.AndroidView
+import app.ratatosk.R
+import app.ratatosk.data.Place
+import app.ratatosk.data.Prefs
+import app.ratatosk.ui.Notice
+import java.io.ByteArrayInputStream
+import kotlin.math.roundToInt
+
+/** Where an HTML guide is scrolled to, as a share of its height. */
+@Stable
+class HtmlState(start: Place) {
+    internal var share by mutableFloatStateOf(start.offset)
+
+    /** False while the page is being laid out, and the place is being held. */
+    var settled by mutableStateOf(false)
+        internal set
+
+    val place: Place get() = Place(offset = share)
+
+    companion object {
+        val Saver = Saver<HtmlState, Float>({ it.share }, { HtmlState(Place(offset = it)) })
+    }
+}
+
+@Composable
+fun HtmlView(body: String, state: HtmlState, fontSp: Int, wrap: Boolean) {
+    var gone by remember(body) { mutableStateOf(false) }
+    if (gone) return Notice(R.string.guide_not_shown)
+
+    val colors = MaterialTheme.colorScheme
+    val css = css(colors.background, colors.onBackground, colors.primary, wrap)
+    val zoom = (100f * fontSp / Prefs().fontSp * LocalDensity.current.fontScale).roundToInt()
+    key(body, state) {
+        AndroidView(
+            factory = { GuideWebView(it, body, state) { gone = true } },
+            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            onRelease = { it.destroy() },
+            update = {
+                it.setBackgroundColor(colors.background.toArgb())
+                it.show(css, zoom)
+            },
+        )
+    }
+}
+
+private fun css(background: Color, text: Color, accent: Color, wrap: Boolean): String {
+    fun hex(color: Color) = "#%06x".format(color.toArgb() and 0xFFFFFF)
+    return """
+        @font-face { font-family: Mono; src: url(/font.ttf); }
+        body { margin: 0; padding: 8px; background: ${hex(background)}; color: ${hex(text)}; font: 16px/1.45 sans-serif; overflow-wrap: anywhere; }
+        a { color: ${hex(accent)}; }
+        h1 { font-size: 1.5em; } h2 { font-size: 1.3em; } h3 { font-size: 1.15em; }
+        h1, h2, h3, h4 { line-height: 1.25; }
+        img { max-width: 100%; height: auto; }
+        pre, code, tt, kbd, samp { font-family: Mono, monospace; font-size: 13px; line-height: 1.05; }
+        pre { white-space: ${if (wrap) "pre-wrap" else "pre"}; overflow-x: auto; overflow-wrap: ${if (wrap) "anywhere" else "normal"}; }
+        table { display: block; overflow-x: auto; border-collapse: collapse; overflow-wrap: normal; }
+        th, td { border: 1px solid ${hex(text)}55; padding: 4px 6px; vertical-align: top; text-align: start; }
+    """
+}
+
+private const val HOME = "https://guide.invalid/"
+
+/** The guide page, its style and its font are all there is. Null for any other address. */
+internal fun ownFile(address: Uri): String? =
+    address.path?.takeIf { address.scheme == "https" && address.authority == "guide.invalid" && it in setOf("/", "/style.css", "/font.ttf") }
+
+/**
+ * Shows one guide and can't reach anything else: no scripts, files or network. Guides are cleaned on import,
+ * but this doesn't rely on that.
+ */
+@SuppressLint("ViewConstructor")
+private class GuideWebView(context: Context, private val body: String, private val state: HtmlState, onGone: () -> Unit) : WebView(context) {
+    private var css = ""
+    private var loaded = false
+
+    /** The height before a change, and when the hold and the current height began. */
+    private var oldRange = 0
+    private var range = 0
+    private var heldSince = 0L
+    private var sameSince = 0L
+
+    init {
+        layoutParams = LayoutParams(MATCH_PARENT, MATCH_PARENT)
+        with(settings) {
+            javaScriptEnabled = false
+            blockNetworkLoads = true
+            allowFileAccess = false
+            allowContentAccess = false
+            safeBrowsingEnabled = false
+            cacheMode = WebSettings.LOAD_NO_CACHE
+        }
+        webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = respond(request.url)
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+
+            override fun onPageFinished(view: WebView, url: String) = postVisualStateCallback(0, object : VisualStateCallback() {
+                override fun onComplete(requestId: Long) {
+                    loaded = true
+                    hold()
+                }
+            })
+
+            /** Without this, a guide that is too much for the web view would close the app, at every launch. */
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                onGone()
+                return true
+            }
+        }
+    }
+
+    fun show(css: String, zoom: Int) {
+        val zoomed = settings.textZoom != zoom
+        if (zoomed) settings.textZoom = zoom
+        if (css != this.css) {
+            this.css = css
+            loaded = false
+            range = 0
+            state.settled = false
+            alpha = 0f
+            loadUrl(HOME)
+        } else if (zoomed && loaded) {
+            hold()
+        }
+    }
+
+    /** Runs on a background thread. Everything gets an answer here, so nothing ever goes to the network. */
+    @SuppressLint("ResourceType") // A font file can be read like any other.
+    private fun respond(address: Uri): WebResourceResponse = when (ownFile(address)) {
+        "/" -> ok("text/html", "<!doctype html><meta name=viewport content=\"width=device-width\"><link rel=stylesheet href=/style.css><body>$body")
+        "/style.css" -> ok("text/css", css)
+        "/font.ttf" -> WebResourceResponse("font/ttf", null, resources.openRawResource(R.font.inconsolata))
+        else -> WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+    }
+
+    private fun ok(type: String, text: String) = WebResourceResponse(type, "utf-8", 200, "OK",
+        mapOf("Content-Security-Policy" to "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'"), text.byteInputStream())
+
+    /** Keeps the same share of the guide at the top until its height has stopped changing. */
+    private fun hold() {
+        state.settled = false
+        oldRange = range
+        heldSince = SystemClock.uptimeMillis()
+        sameSince = heldSince
+        removeCallbacks(step)
+        step.run()
+    }
+
+    private val step: Runnable = object : Runnable {
+        override fun run() {
+            if (!loaded || state.settled) return
+            val now = SystemClock.uptimeMillis()
+            val current = computeVerticalScrollRange()
+            if (current != range) {
+                range = current
+                sameSince = now
+            }
+            scrollTo(0, (state.share * range).roundToInt().coerceIn(0, (range - height).coerceAtLeast(0)))
+            alpha = 1f
+            if (range != oldRange && now - sameSince > 300 || now - heldSince > 2_000) state.settled = true
+            else postOnAnimation(this)
+        }
+    }
+
+    override fun onScrollChanged(left: Int, top: Int, oldLeft: Int, oldTop: Int) {
+        super.onScrollChanged(left, top, oldLeft, oldTop)
+        if (state.settled) state.share = (top.toFloat() / computeVerticalScrollRange().coerceAtLeast(1)).coerceIn(0f, 1f)
+    }
+
+    override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight)
+        if (loaded) hold()
+    }
+
+    @SuppressLint("ClickableViewAccessibility") // Only watches; clicks are handled as usual.
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (loaded && event.actionMasked == MotionEvent.ACTION_DOWN) state.settled = true
+        return super.onTouchEvent(event)
+    }
+}

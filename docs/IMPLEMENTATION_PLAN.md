@@ -134,7 +134,6 @@ Versions are the latest stable on 2026-12-29. Pin them in `gradle/libs.versions.
 | Lifecycle ViewModel Compose | 2.11.1 | Apache-2.0 | Screen state |
 | Room | 2.8.5 | Apache-2.0 | Database |
 | DataStore Preferences | 1.3.0 | Apache-2.0 | Settings |
-| AndroidX WebKit | 1.18.0 | Apache-2.0 | Serving HTML guides from storage |
 | jsoup | 1.24.1 | MIT | Cleaning HTML, site parsers |
 | PdfBox-Android | 2.0.27.0 | Apache-2.0 | PDF text and outline |
 | Telephoto sub-sampling | 0.19.0 | Apache-2.0 | Large maps |
@@ -288,7 +287,7 @@ class TxtDocument(val lines: List<String>) {
     val widest: Int
     companion object { fun decode(bytes: ByteArray): TxtDocument }
 }
-@Composable fun TxtView(doc: TxtDocument, state: TxtState, fontSp: Int, wrap: Boolean)
+@Composable fun TxtView(doc: TxtDocument, state: ListPlace, fontSp: Int, wrap: Boolean)
 ```
 
 - [x] `decode` tries a byte order mark, then strict UTF-8, then Windows-1252. Tabs become spaces to the next multiple of 8. Tests cover each encoding, CRLF, lone CR, and tabs.
@@ -309,12 +308,12 @@ class Heading(val id: String, val title: String, val level: Int)
 object HtmlCleaner { fun clean(html: String, images: Map<String, String> = emptyMap()): CleanHtml }  // address to local file name
 ```
 
-- [ ] The allowlist keeps headings, paragraphs, lists, tables, `pre`, emphasis, line breaks and images. Images not in `images` become their alt text. Links become plain text, except links within the page.
-- [ ] Headings h1 to h4 get the IDs `r-1`, `r-2` and so on.
-- [ ] Unit tests: `removesScriptsFormsAndFrames`; `removesEventAttributesAndStyles`; `removesRemoteAddresses`; `keepsTablesAndPre`; `numbersHeadings`.
-- [ ] Web view settings: JavaScript off, `blockNetworkLoads` on, file and content access off. Pages come from `WebViewAssetLoader`, limited to this guide's folder, with the policy `default-src 'none'; img-src 'self'; style-src 'self'`. All navigation is refused. If `blockNetworkLoads` turns out to stop the loader too, leave it off and answer every other request with 403 in `shouldInterceptRequest`.
-- [ ] Font size uses `textZoom`. The place is the share of the content's height, restored once layout has settled.
-- [ ] Emulator tests: `scriptDoesNotRunAndNothingIsRequested`, which loads a hostile page **without** the cleaner and points at a local test server that must receive nothing; `reopensAtSamePlace`; `fontChangeKeepsPlace` (within 3% of the height).
+- [x] The allowlist keeps headings, paragraphs, lists, tables, `pre`, emphasis, line breaks and images. Images not in `images` become their alt text. Links become plain text, except links within the page.
+- [x] Headings h1 to h4 get the IDs `r-1`, `r-2` and so on.
+- [x] Unit tests: `removesScriptsFormsAndFrames`; `removesEventAttributesAndStyles`; `removesRemoteAddresses`; `keepsTablesAndPre`; `numbersHeadings`.
+- [x] Web view settings: JavaScript off, `blockNetworkLoads` on, file and content access off. `HtmlView` answers every request itself: the page, its style and its font, and 403 for anything else, with the policy `default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'`. All navigation is refused.
+- [x] Font size uses `textZoom`. The place is the share of the content's height, restored once layout has settled.
+- [x] Emulator tests: `scriptDoesNotRunAndNothingIsRequested`, which loads a hostile page **without** the cleaner and points at a local test server that must receive nothing; `reopensAtSamePlace`; `fontChangeKeepsPlace` (within 3% of the height).
 
 ### Task 1.6: PDF guides
 
