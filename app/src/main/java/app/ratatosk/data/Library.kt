@@ -61,6 +61,9 @@ class Library(private val db: Db, private val files: FileStore) {
 
     suspend fun guide(id: Long): Guide? = dao.guide(id)
 
+    /** The guide's files, in reading order. */
+    suspend fun files(guideId: Long): List<File> = dao.parts(guideId).map { files.file(folder(guideId), it.file) }
+
     suspend fun findByHash(sha256: String): Guide? = dao.guideWithHash(sha256)
 
     suspend fun rename(guideId: Long, game: String, title: String) = change {

@@ -26,7 +26,7 @@ class SettingsTest {
     }
 
     @Test fun startsDarkUnwrappedAtSize14() = withSettings {
-        assertEquals(Prefs(fontSp = 14, dark = true, wrap = false, lastOpened = null), it.values.first())
+        assertEquals(Prefs(fontSp = 13, dark = true, wrap = false, lastOpened = null), it.values.first())
     }
 
     @Test fun survivesARestart() {

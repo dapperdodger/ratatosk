@@ -246,7 +246,7 @@ class FileStore(root: File) {
 
 **Files:** `ui/Nav.kt`, `ui/LibraryScreen.kt`, `ui/StartScreen.kt`, `data/Settings.kt`, `about/AboutScreen.kt`
 
-**Produces:** `Settings` with `fontSp: Int` (default 14, range 8 to 32), `dark: Boolean` (default true), `wrap: Boolean` (default false), `lastOpened: String?` (`guide:<id>`, and from stage 4 `map:<id>`).
+**Produces:** `Settings` with `fontSp: Int` (default 13, so 80 columns fit the Thor's bottom screen, range 8 to 32), `dark: Boolean` (default true), `wrap: Boolean` (default false), `lastOpened: String?` (`guide:<id>`, and from stage 4 `map:<id>`).
 
 - [x] Launch opens the last guide. With none, or if it was deleted, open the start screen if the library is empty, otherwise the library.
 - [x] The start screen has one button, **Import a file**. **Find a guide** joins it in stage 3.
@@ -291,11 +291,11 @@ class TxtDocument(val lines: List<String>) {
 @Composable fun TxtView(doc: TxtDocument, state: TxtState, fontSp: Int, wrap: Boolean)
 ```
 
-- [ ] `decode` tries a byte order mark, then strict UTF-8, then Windows-1252. Tabs become spaces to the next multiple of 8. Tests cover each encoding, CRLF, lone CR, and tabs.
-- [ ] Test `splitsVeryLongLines`: 2 MB with no line breaks becomes lines of at most 1,000 characters, split at spaces where possible, and no text is lost.
-- [ ] Fixed-width font bundled with the app, chosen so box-drawing characters line up (SIL Open Font License; add it to the credits). With wrap off, the whole guide scrolls sideways together.
-- [ ] `ReaderScreen` saves the place 500 ms after scrolling stops and when the app is paused.
-- [ ] Emulator tests: `reopensAtSamePlaceAfterKill`; `twoGuidesKeepTheirOwnPlace`; `fontChangeKeepsTopLine`; `wrapChangeKeepsTopLine`.
+- [x] `decode` tries a byte order mark, then strict UTF-8, then Windows-1252. Tabs become spaces to the next multiple of 8. Tests cover each encoding, CRLF, lone CR, and tabs.
+- [x] Test `splitsVeryLongLines`: 2 MB with no line breaks becomes lines of at most 1,000 characters, split at spaces where possible, and no text is lost.
+- [x] Fixed-width font bundled with the app, chosen so box-drawing characters line up (SIL Open Font License; add it to the credits). With wrap off, the whole guide scrolls sideways together.
+- [x] `ReaderScreen` saves the place 500 ms after scrolling stops and when the app is paused.
+- [x] Emulator tests: `reopensTheLastGuideAtTheSamePlace`; `twoGuidesKeepTheirOwnPlace`; `fontChangeKeepsTopLine`; `wrapChangeKeepsTopLine`.
 
 ### Task 1.5: HTML guides
 

@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import app.ratatosk.R
 import app.ratatosk.RatatoskApp
 import app.ratatosk.about.AboutScreen
+import app.ratatosk.data.Prefs
 import app.ratatosk.importing.ImportModel
 import app.ratatosk.reader.ReaderScreen
 import kotlinx.coroutines.flow.first
@@ -43,7 +44,7 @@ suspend fun firstScreen(lastOpened: String?, exists: suspend (Long) -> Boolean):
     (Screen.fromKey(lastOpened) as? Screen.Guide)?.takeIf { exists(it.id) } ?: Screen.Home
 
 @Composable
-fun Nav(app: RatatoskApp, imports: ImportModel, dark: Boolean) {
+fun Nav(app: RatatoskApp, imports: ImportModel, prefs: Prefs) {
     var key by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         if (key == null) key = firstScreen(app.settings.values.first().lastOpened) { app.library.guide(it) != null }.key
@@ -76,9 +77,9 @@ fun Nav(app: RatatoskApp, imports: ImportModel, dark: Boolean) {
     val screen = Screen.fromKey(key)
     BackHandler(enabled = screen != Screen.Home, onBack = goHome)
     when (screen) {
-        Screen.Home -> shelves?.let { Home(it, dark, actions) }
+        Screen.Home -> shelves?.let { Home(it, prefs.dark, actions) }
         Screen.About -> AboutScreen(stringResource(R.string.donate_url), stringResource(R.string.projects_url), goHome)
-        is Screen.Guide -> ReaderScreen(app, screen.id, goHome)
+        is Screen.Guide -> ReaderScreen(app, screen.id, prefs, goHome)
     }
     ImportDialog(imports, shelves.orEmpty().map { it.game.name })
 }

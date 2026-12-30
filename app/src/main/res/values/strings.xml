@@ -29,6 +29,12 @@
     <string name="cancel">Cancel</string>
     <string name="back">Back</string>
 
+    <string name="bigger_text">Bigger text</string>
+    <string name="smaller_text">Smaller text</string>
+    <string name="wrap_lines">Wrap long lines</string>
+    <string name="unwrap_lines">Don\'t wrap long lines</string>
+    <string name="file_missing">This guide\'s file is missing. Delete the guide, then import it again.</string>
+
     <string name="about">About</string>
     <string name="version">Ratatosk %1$s (build %2$d)</string>
     <string name="donate">Donate</string>
@@ -38,5 +44,5 @@
     <string name="projects_url" translatable="false" />
     <string name="license">Ratatosk is free software under the GNU General Public License, version 3 or later. It comes with no warranty.</string>
     <string name="credits_heading">Made with</string>
-    <string name="credits">Kotlin and Android Jetpack (Apache License 2.0)</string>
+    <string name="credits">Kotlin and Android Jetpack (Apache License 2.0)\nInconsolata by the Inconsolata Project Authors (SIL Open Font License 1.1)</string>
 </resources>

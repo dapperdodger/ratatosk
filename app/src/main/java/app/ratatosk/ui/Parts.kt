@@ -3,6 +3,7 @@ package app.ratatosk.ui
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,3 +26,6 @@ fun TopBar(title: String, back: (() -> Unit)? = null, actions: @Composable RowSc
 @Composable
 fun IconAction(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) =
     IconButton(onClick) { Icon(painterResource(icon), stringResource(label)) }
+
+@Composable
+fun MenuItem(@StringRes label: Int, onClick: () -> Unit) = DropdownMenuItem({ Text(stringResource(label)) }, onClick)

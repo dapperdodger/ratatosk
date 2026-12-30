@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
             val prefs by app.settings.values.collectAsState(null)
             prefs?.let {
                 LaunchedEffect(it.dark) { matchBarsTo(it.dark) }
-                RatatoskTheme(it.dark) { Surface(Modifier.fillMaxSize()) { Nav(app, imports, it.dark) } }
+                RatatoskTheme(it.dark) { Surface(Modifier.fillMaxSize()) { Nav(app, imports, it) } }
             }
         }
     }

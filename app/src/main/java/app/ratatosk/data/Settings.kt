@@ -9,7 +9,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-data class Prefs(val fontSp: Int = 14, val dark: Boolean = true, val wrap: Boolean = false, val lastOpened: String? = null)
+/** At size 13, a line of 80 characters just fits the Thor's bottom screen. */
+data class Prefs(val fontSp: Int = 13, val dark: Boolean = true, val wrap: Boolean = false, val lastOpened: String? = null)
 
 class Settings(private val store: DataStore<Preferences>) {
     private val fontSp = intPreferencesKey("fontSp")

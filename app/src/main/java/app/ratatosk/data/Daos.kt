@@ -26,6 +26,7 @@ interface LibraryDao {
     suspend fun savePlace(id: Long, part: Int, unit: Int, offset: Float)
     @Query("DELETE FROM Guide WHERE id = :id") suspend fun deleteGuide(id: Long)
 
+    @Query("SELECT * FROM GuidePart WHERE guideId = :guideId ORDER BY position") suspend fun parts(guideId: Long): List<GuidePart>
     @Insert suspend fun insertParts(parts: List<GuidePart>)
     @Insert suspend fun insertChapters(chapters: List<Chapter>)
 }
