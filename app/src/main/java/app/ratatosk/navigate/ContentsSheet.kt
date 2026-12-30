@@ -4,9 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -54,7 +57,7 @@ fun ContentsSheet(
     rename: (Long, String) -> Unit,
     delete: (Long) -> Unit,
     close: () -> Unit,
-) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
+) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     var renaming by remember { mutableStateOf<Bookmark?>(null) }
     Surface(Modifier.fillMaxSize()) {
         Column {
@@ -65,7 +68,7 @@ fun ContentsSheet(
                 val at = chapters?.indexOf(here) ?: -1
                 if (at > 3) list.scrollToItem(at + 1 + if (bookmarks.isEmpty()) 0 else bookmarks.size + 1)
             }
-            LazyColumn(Modifier.fillMaxSize(), list) {
+            LazyColumn(Modifier.fillMaxSize(), list, WindowInsets.navigationBars.asPaddingValues()) {
                 if (bookmarks.isNotEmpty()) {
                     item { Heading(R.string.bookmarks) }
                     items(bookmarks) { BookmarkRow(it, spot(it.place), { open(it.place, null) }, { renaming = it }, { delete(it.id) }) }

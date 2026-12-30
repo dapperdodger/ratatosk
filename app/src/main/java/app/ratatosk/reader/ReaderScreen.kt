@@ -1,5 +1,6 @@
 package app.ratatosk.reader
 
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,15 +19,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import app.ratatosk.MainActivity
 import app.ratatosk.R
 import app.ratatosk.RatatoskApp
 import app.ratatosk.attempt
@@ -40,6 +46,7 @@ import app.ratatosk.navigate.ChapterDetector
 import app.ratatosk.navigate.ContentsSheet
 import app.ratatosk.navigate.Finder
 import app.ratatosk.navigate.HtmlFinder
+import app.ratatosk.navigate.PadScroll
 import app.ratatosk.navigate.PdfFinder
 import app.ratatosk.navigate.SearchBar
 import app.ratatosk.navigate.TxtFinder
@@ -107,6 +114,7 @@ fun ReaderScreen(app: RatatoskApp, guideId: Long, prefs: Prefs, back: () -> Unit
                 app, it.guide, prefs, back, finder, chapters,
                 place = { state.place },
                 open = { place, _ -> scope.launch { state.jump(place) } },
+                scroll = { px -> scope.launch { state.scrollBy(px) } },
                 spot = { place -> stringResource(R.string.spot_percent, place.unit * 100 / it.doc.lines.size) },
                 nameHere = { place -> it.doc.lines.drop(place.unit).take(10).map(String::trim).firstOrNull { line -> line.any(Char::isLetterOrDigit) }?.take(80) },
             ) { TxtView(it.doc, state, prefs.fontSp, prefs.wrap, finder) }
@@ -126,6 +134,7 @@ fun ReaderScreen(app: RatatoskApp, guideId: Long, prefs: Prefs, back: () -> Unit
                 app, it.guide, prefs, back, finder, chapters,
                 place = { state.place },
                 open = { place, _ -> scope.launch { state.jump(place) } },
+                scroll = { px -> scope.launch { state.scrollBy(px) } },
                 spot = { place -> stringResource(R.string.spot_page, place.unit + 1) },
                 ready = text,
             ) { PdfView(it.file, state) }
@@ -144,6 +153,7 @@ fun ReaderScreen(app: RatatoskApp, guideId: Long, prefs: Prefs, back: () -> Unit
                 app, it.guide, prefs, back, finder, chapters,
                 place = { state.place },
                 open = { place, anchor -> if (anchor != null) state.page?.goTo(anchor) else state.page?.goTo(place.offset) },
+                scroll = { px -> state.page?.scroll(px.roundToInt()) },
                 spot = { null },
                 ready = state.page,
                 onContents = { wanted = true },
@@ -159,7 +169,7 @@ fun ReaderScreen(app: RatatoskApp, guideId: Long, prefs: Prefs, back: () -> Unit
 @Composable
 private fun Reader(
     app: RatatoskApp, guide: Guide, prefs: Prefs, back: () -> Unit, finder: Finder, chapters: List<Chapter>?,
-    place: () -> Place, open: (Place, String?) -> Unit, spot: @Composable (Place) -> String?, nameHere: (Place) -> String? = { null },
+    place: () -> Place, open: (Place, String?) -> Unit, scroll: (Float) -> Unit, spot: @Composable (Place) -> String?, nameHere: (Place) -> String? = { null },
     ready: Any? = Unit, onContents: () -> Unit = {}, view: @Composable () -> Unit,
 ) {
     KeepPlace(app, guide.id, place)
@@ -172,6 +182,15 @@ private fun Reader(
     val notSaved = { say(resources.getString(R.string.not_saved)) }
     // A web page's headings have no known place.
     fun chapterAt(place: Place) = chapters?.lastOrNull { it.anchor == null && it.place.unit <= place.unit }
+
+    (LocalActivity.current as? MainActivity)?.let { activity ->
+        ControllerInput(activity.pad, active = query == null && !contents, scroll) { forward ->
+            val at = place().unit
+            val placed = chapters.orEmpty().filter { it.anchor == null }
+            val to = if (forward) placed.firstOrNull { it.place.unit > at } else placed.lastOrNull { it.place.unit < at }
+            if (to != null) open(to.place, null)
+        }
+    }
 
     fun bookmark() {
         val here = place()
@@ -209,6 +228,30 @@ private fun Reader(
                 delete = { id -> app.scope.attempt(notSaved) { app.library.deleteBookmark(id) } },
                 close = { contents = false },
             )
+        }
+    }
+}
+
+@Composable
+private fun ControllerInput(pad: PadScroll, active: Boolean, scroll: (Float) -> Unit, chapter: (Boolean) -> Unit) {
+    val step = with(LocalDensity.current) { 64.dp.toPx() }
+    val currentScroll by rememberUpdatedState(scroll)
+    val currentChapter by rememberUpdatedState(chapter)
+    DisposableEffect(pad, active, step) {
+        if (active) pad.target = object : PadScroll.Target {
+            override fun step(direction: Int) = currentScroll(direction * step)
+            override fun chapter(forward: Boolean) = currentChapter(forward)
+        }
+        onDispose { pad.target = null }
+    }
+    val moving = active && pad.speed != 0f
+    LaunchedEffect(moving) {
+        if (!moving) return@LaunchedEffect
+        var before = withFrameNanos { it }
+        while (true) withFrameNanos {
+            // At full tilt, about two of the Thor's screens in a second.
+            currentScroll(pad.speed * step * 15 * (it - before) / 1e9f)
+            before = it
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.ratatosk.reader.pdf
 
+import android.annotation.SuppressLint
 import android.content.Context
 import app.ratatosk.data.Chapter
 import app.ratatosk.data.Place
@@ -28,6 +29,7 @@ object PdfText {
      * Writes the text to [out], which only exists once it's complete. Throws IOException if it can't be written.
      * A PDF that this can't read counts as one without text.
      */
+    @SuppressLint("UsableSpace") // Only tells a full disk from a damaged file.
     suspend fun extract(context: Context, pdf: File, out: File): Extracted = withContext(Dispatchers.IO) {
         PDFBoxResourceLoader.init(context)
         val unfinished = File(out.path + ".tmp")

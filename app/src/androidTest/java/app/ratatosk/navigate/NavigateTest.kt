@@ -1,5 +1,6 @@
 package app.ratatosk.navigate
 
+import android.view.KeyEvent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
 import app.ratatosk.MainActivity
 import app.ratatosk.TestLibrary
 import app.ratatosk.data.Kind
@@ -277,6 +279,30 @@ class NavigateTest {
             tap("Options for Old well")
             compose.onNodeWithText("Delete").performClick()
             compose.waitUntil(5_000) { bookmarks(id).isEmpty() }
+        }
+    }
+
+    @Test fun dpadScrolls() {
+        val id = TestLibrary.add("Walkthrough", text)
+        val web = TestLibrary.add("Web page", html, Kind.HTML)
+        fun press(key: Int) { InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(key); compose.waitForIdle() }
+        open("Walkthrough") {
+            waitFor("Line 0.")
+            repeat(5) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+            compose.waitUntil(5_000) { place(id).unit > 5 }
+            press(KeyEvent.KEYCODE_BUTTON_R1)
+            compose.waitUntil(5_000) { place(id).unit == lines.indexOf("Chapter at 1000") }
+            press(KeyEvent.KEYCODE_BUTTON_R1)
+            compose.waitUntil(5_000) { place(id).unit == lines.indexOf("Chapter at 1300") }
+            press(KeyEvent.KEYCODE_BUTTON_L1)
+            compose.waitUntil(5_000) { place(id).unit == lines.indexOf("Chapter at 1000") }
+            tap("Back")
+            waitFor("Web page")
+            compose.onNodeWithText("Web page").performClick()
+            compose.waitUntilAtLeastOneExists(hasContentDescription("Contents"), 10_000)
+            pause()
+            repeat(5) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+            compose.waitUntil(5_000) { place(web).offset > 0f }
         }
     }
 

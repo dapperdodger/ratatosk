@@ -349,10 +349,10 @@ class Hit(val place: Place, val nthInPart: Int, val snippet: String)
 suspend fun search(parts: Sequence<List<String>>, query: String): List<Hit>  // each part as its units
 ```
 
-- [ ] Matching ignores case, treats the query as plain text, and needs at least 2 characters. Typing cancels the previous search.
-- [ ] Unit tests: `findsAllMatchesInOrder`; `ignoresCase`; `treatsSymbolsAsText` for `"[x]*"`; `noMatches`; `searchesAcrossParts`; `twoMegabytesUnderHalfASecond`.
-- [ ] The bar shows "3 of 41" with previous and next. TXT highlights in the list. HTML opens the right part, then uses `findAllAsync` and steps to `nthInPart`. PDF jumps to the page.
-- [ ] Emulator tests: next and previous visit every match in order, in TXT and HTML.
+- [x] Matching ignores case, treats the query as plain text, and needs at least 2 characters. Typing cancels the previous search.
+- [x] Unit tests: `findsAllMatchesInOrder`; `ignoresCase`; `treatsSymbolsAsText` for `"[x]*"`; `noMatches`; `searchesAcrossParts`; `twoMegabytesUnderHalfASecond`.
+- [x] The bar shows "3 of 41" with previous and next. TXT highlights in the list. HTML opens the right part, then uses `findAllAsync` and steps to `nthInPart`. PDF jumps to the page.
+- [x] Emulator tests: next and previous visit every match in order, in TXT and HTML.
 
 ### Task 2.2: PDF text and outline
 
@@ -360,9 +360,9 @@ suspend fun search(parts: Sequence<List<String>>, query: String): List<Hit>  // 
 
 **Produces:** `object PdfText { suspend fun extract(pdf: File, out: File): Extracted }` and `class Extracted(val state: TextState, val outline: List<Chapter>)`
 
-- [ ] Runs in the app after import, not in a service, using temporary files rather than memory. One text file per page. If interrupted, it starts again the next time the guide is opened.
-- [ ] A PDF with fewer than 20 letters in total is `NONE`, and search says "This PDF is made of pictures, so it can't be searched." While `PENDING`, search says that it is still being prepared.
-- [ ] Tests: `readsTextPerPage`; `readsNestedOutline`; `scanIsNone`; `resumesAfterInterruption`.
+- [x] Runs in the app after import, not in a service, using temporary files rather than memory. One text file per page. If interrupted, it starts again the next time the guide is opened.
+- [x] A PDF with fewer than 20 letters in total is `NONE`, and search says "This PDF is made of pictures, so it can't be searched." While `PENDING`, search says that it is still being prepared.
+- [x] Tests: `readsTextPerPage`; `readsNestedOutline`; `scanIsNone`; `resumesAfterInterruption`.
 
 ### Task 2.3: Chapters
 
@@ -378,26 +378,26 @@ Try these in order, and use the first that passes the reliability check:
 
 **Reliable** means at least 3 chapters, a median of at least 5 lines between them, and no more than one per 15 lines overall. If none passes, return an empty list.
 
-- [ ] Hand-written fixtures in `txt/`: `codes.txt`, `numbered.txt`, `roman.txt`, `ruled.txt`, `no_chapters.txt`, `tables_only.txt` (stat tables with rules, must give none). One test each, checking titles and line numbers.
-- [ ] HTML uses `CleanHtml.headings`; PDF uses the outline. Guides with several parts list each part, with its headings below.
-- [ ] With no chapters, the sheet says "No chapters found in this guide. Try search, or add bookmarks."
-- [ ] Guides imported during stage 1 get their chapters the first time they are opened.
+- [x] Hand-written fixtures in `txt/`: `codes.txt`, `numbered.txt`, `roman.txt`, `ruled.txt`, `no_chapters.txt`, `tables_only.txt` (stat tables with rules, must give none). One test each, checking titles and line numbers.
+- [x] HTML uses `CleanHtml.headings`; PDF uses the outline. Guides with several parts list each part, with its headings below.
+- [x] With no chapters, the sheet says "No chapters found in this guide. Try search, or add bookmarks."
+- [x] Guides imported during stage 1 get their chapters the first time they are opened.
 
 ### Task 2.4: Bookmarks
 
 **Files:** `navigate/Bookmarks.kt`, additions to `ContentsSheet.kt`
 
-- [ ] One tap adds a bookmark here, named after the current chapter or the line at the top of the screen. The name can be changed afterwards.
-- [ ] Bookmarks share the contents sheet, so there is one place to jump from.
-- [ ] Emulator test: `bookmarkSurvivesRestartAndOpensInPlace`, for TXT, HTML and PDF.
+- [x] One tap adds a bookmark here, named after the current chapter or the line at the top of the screen. The name can be changed afterwards.
+- [x] Bookmarks share the contents sheet, so there is one place to jump from.
+- [x] Emulator test: `bookmarkSurvivesRestartAndOpensInPlace`, for TXT, HTML and PDF.
 
 ### Task 2.5: Controller scrolling and stage 2 build
 
 **Files:** `navigate/PadScroll.kt`, `docs/thor/stage2.md`
 
-- [ ] Limit this to what S2 found possible. When the app has focus: stick and D-pad up/down scroll, L1 and R1 go to the previous and next chapter, and B goes back.
+- [x] Limit this to what S2 found possible. When the app has focus: stick and D-pad up/down scroll, L1 and R1 go to the previous and next chapter, and B goes back.
 - [ ] Keep the window normal. S2 found that touching it doesn't take the game's controls, and that a non-focusable window can't open the keyboard. On the Thor, check that the keyboard opens for search, and whether any controller input arrives with focus lock off. If none does, drop controller scrolling.
-- [ ] Unit test `stickDeadZone`: values under 0.2 do nothing. Emulator test `dpadScrolls`.
+- [x] Unit test `stickDeadZone`: values under 0.2 do nothing. Emulator test `dpadScrolls`.
 - [ ] **Thor:** the manual checklist, both ways round with AYN's focus lock.
 
 ---
