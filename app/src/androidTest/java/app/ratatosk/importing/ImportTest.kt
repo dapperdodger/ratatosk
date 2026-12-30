@@ -74,6 +74,18 @@ class ImportTest {
         assertEquals(0, TestLibrary.shelves().size)
     }
 
+    private fun refuses(name: String, message: String) {
+        pick(name)
+        waitFor(message)
+        compose.onNodeWithText("OK").performClick()
+        waitFor("Import a file")
+        assertEquals(0, TestLibrary.shelves().size)
+    }
+
+    @Test fun refusesProtectedPdf() = refuses("locked.pdf", "This PDF has a password. Save a copy without one, then import that.")
+
+    @Test fun refusesDamagedPdf() = refuses("damaged.pdf", "This PDF is damaged and can't be opened. Download it again, then import that.")
+
     @Test fun aBadFileSaysWhatToDo() {
         pick("nothing.empty")
         waitFor("This file is empty. Choose another one.")

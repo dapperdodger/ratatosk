@@ -23,12 +23,14 @@ import app.ratatosk.data.Place
 import app.ratatosk.data.Prefs
 import app.ratatosk.reader.html.HtmlState
 import app.ratatosk.reader.html.HtmlView
+import app.ratatosk.reader.pdf.PdfView
 import app.ratatosk.reader.txt.TxtDocument
 import app.ratatosk.reader.txt.TxtView
 import app.ratatosk.ui.IconAction
 import app.ratatosk.ui.MenuItem
 import app.ratatosk.ui.Notice
 import app.ratatosk.ui.TopBar
+import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -43,9 +45,7 @@ private sealed interface Loaded {
     class Unreadable(val guide: Guide) : Loaded
 
     class Html(val guide: Guide, val body: String) : Loaded
-
-    /** PDF guides, until their reader is built. */
-    class TitleOnly(val guide: Guide) : Loaded
+    class Pdf(val guide: Guide, val file: File) : Loaded
 }
 
 private suspend fun load(app: RatatoskApp, id: Long): Loaded? {
@@ -55,7 +55,7 @@ private suspend fun load(app: RatatoskApp, id: Long): Loaded? {
             when (guide.kind) {
                 Kind.TXT -> Loaded.Txt(guide, TxtDocument.decode(app.library.files(id).single().readBytes()))
                 Kind.HTML -> Loaded.Html(guide, app.library.files(id).single().readText())
-                else -> Loaded.TitleOnly(guide)
+                Kind.PDF -> Loaded.Pdf(guide, app.library.files(id).single())
             }
         } catch (_: IOException) {
             Loaded.Unreadable(guide)
@@ -68,7 +68,6 @@ fun ReaderScreen(app: RatatoskApp, guideId: Long, prefs: Prefs, back: () -> Unit
     val loaded by produceState<Loaded?>(null, guideId) { value = load(app, guideId) }
     when (val it = loaded) {
         null -> TopBar("", back)
-        is Loaded.TitleOnly -> TopBar(it.guide.title, back)
         is Loaded.Unreadable -> Column {
             TopBar(it.guide.title, back)
             Notice(R.string.file_missing)
@@ -78,6 +77,12 @@ fun ReaderScreen(app: RatatoskApp, guideId: Long, prefs: Prefs, back: () -> Unit
             val state = rememberSaveable(guideId, saver = ListPlace.Saver) { ListPlace(it.guide.place) }
             KeepPlace(app, guideId) { state.place }
             TxtView(it.doc, state, prefs.fontSp, prefs.wrap)
+        }
+        is Loaded.Pdf -> Column {
+            TopBar(it.guide.title, back)
+            val state = rememberSaveable(guideId, saver = ListPlace.Saver) { ListPlace(it.guide.place) }
+            KeepPlace(app, guideId) { state.place }
+            PdfView(it.file, state)
         }
         is Loaded.Html -> Column {
             ReaderBar(app, it.guide.title, prefs, back)

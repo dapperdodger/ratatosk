@@ -14,6 +14,7 @@ import app.ratatosk.data.WINDOWS_1252
 import app.ratatosk.data.decodeText
 import app.ratatosk.reader.html.CleanHtml
 import app.ratatosk.reader.html.HtmlCleaner
+import app.ratatosk.reader.pdf.PdfPages
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -88,6 +89,13 @@ class Importer(
                 val page = clean(staged.readBytes())
                 if (page.text.isBlank()) return@withContext ImportResult.Failed(R.string.import_no_text)
                 staged.writeText(page.body)
+            }
+            if (kind == Kind.PDF) try {
+                PdfPages.open(staged).close()
+            } catch (_: SecurityException) {
+                return@withContext ImportResult.Failed(R.string.import_pdf_locked)
+            } catch (_: IOException) {
+                return@withContext ImportResult.Failed(R.string.import_pdf_damaged)
             }
             val (game, title) = guessNames(name)
             ImportResult.Ready(NewGuide(game, title, kind, listOf(NewPart(null, null, staged, sha256)), emptyList()))

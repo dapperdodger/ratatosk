@@ -11,6 +11,8 @@
     <string name="import_unsupported">Ratatosk can\'t open this kind of file. Choose a TXT, HTML or PDF file.</string>
     <string name="import_too_big">This file is too big for a text guide. Choose one under 20 MB.</string>
     <string name="import_no_text">This page has no text in it. Save the guide as a TXT or PDF file, then import that.</string>
+    <string name="import_pdf_locked">This PDF has a password. Save a copy without one, then import that.</string>
+    <string name="import_pdf_damaged">This PDF is damaged and can\'t be opened. Download it again, then import that.</string>
     <string name="import_unreadable">This file couldn\'t be read. Copy it to this device, then try again.</string>
     <string name="import_no_space">The guide couldn\'t be saved. Free up some storage space, then try again.</string>
     <string name="import_no_picker">This device has no app for choosing files. Install a file manager, then try again.</string>
@@ -36,6 +38,7 @@
     <string name="wrap_lines">Wrap long lines</string>
     <string name="unwrap_lines">Don\'t wrap long lines</string>
     <string name="guide_not_shown">This guide is too large to show as a web page. Save it as a TXT or PDF file, then import that.</string>
+    <string name="page_of">Page %1$d of %2$d</string>
     <string name="file_missing">This guide\'s file is missing. Delete the guide, then import it again.</string>
 
     <string name="about">About</string>

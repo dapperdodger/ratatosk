@@ -16,9 +16,11 @@ object TestLibrary {
 
     fun empty() = runBlocking { app.library.games().first().flatMap { it.guides }.forEach { app.library.delete(it.id) } }
 
-    fun add(title: String, text: String, kind: Kind = Kind.TXT): Long = runBlocking {
+    fun add(title: String, text: String, kind: Kind = Kind.TXT): Long = add(title, kind) { it.writeText(text) }
+
+    fun add(title: String, kind: Kind, write: (File) -> Unit): Long = runBlocking {
         app.cleanedUp.join()
-        val file = File(app.files.stage(), "1.${kind.name.lowercase()}").apply { writeText(text) }
+        val file = File(app.files.stage(), "1.${kind.name.lowercase()}").also(write)
         app.library.add(NewGuide("Zelda", title, kind, listOf(NewPart(null, null, file, "hash of $title")), emptyList()))
     }
 }

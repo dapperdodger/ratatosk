@@ -29,7 +29,11 @@ public class TestFiles extends ContentProvider {
         String name = uri.getLastPathSegment();
         File file = new File(getContext().getCacheDir(), name);
         try (FileOutputStream out = new FileOutputStream(file)) {
-            if (name.endsWith(".pdf")) {
+            if (name.equals("damaged.pdf")) {
+                out.write("%PDF-1.4\nThe rest of this file is missing".getBytes());
+            } else if (name.equals("locked.pdf")) {
+                out.write(lockedPdf().getBytes());
+            } else if (name.endsWith(".pdf")) {
                 PdfDocument pdf = new PdfDocument();
                 PdfDocument.Page page = pdf.startPage(new PdfDocument.PageInfo.Builder(300, 400, 1).create());
                 page.getCanvas().drawText("Made-up PDF guide", 20, 40, new Paint());
@@ -45,6 +49,24 @@ public class TestFiles extends ContentProvider {
             throw new FileNotFoundException(e.getMessage());
         }
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+    }
+
+    /** A PDF that needs a password. No password matches, which is all the test needs. */
+    private static String lockedPdf() {
+        String[] objects = {
+            "<</Type/Catalog/Pages 2 0 R>>",
+            "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>",
+            "<</Filter/Standard/V 1/R 2/P -4/O<" + "ab".repeat(32) + ">/U<" + "cd".repeat(32) + ">>>",
+        };
+        StringBuilder pdf = new StringBuilder("%PDF-1.4\n");
+        StringBuilder table = new StringBuilder("xref\n0 5\n0000000000 65535 f \n");
+        for (int i = 0; i < objects.length; i++) {
+            table.append(String.format(java.util.Locale.ROOT, "%010d 00000 n \n", pdf.length()));
+            pdf.append(i + 1).append(" 0 obj\n").append(objects[i]).append("\nendobj\n");
+        }
+        String id = "<" + "ef".repeat(16) + ">";
+        return pdf + table.toString() + "trailer\n<</Size 5/Root 1 0 R/Encrypt 4 0 R/ID[" + id + id + "]>>\nstartxref\n" + pdf.length() + "\n%%EOF";
     }
 
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] args, String order) {

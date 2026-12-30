@@ -319,12 +319,12 @@ object HtmlCleaner { fun clean(html: String, images: Map<String, String> = empty
 
 **Files:** `reader/pdf/PdfPages.kt`, `reader/pdf/PdfView.kt`
 
-**Produces:** `class PdfPages(file: File) : Closeable { val count: Int; fun size(page: Int): Size; suspend fun render(page: Int, widthPx: Int): Bitmap }`
+**Produces:** `class PdfPages { val count: Int; suspend fun size(page: Int): Size; suspend fun render(page: Int, widthPx: Int): Bitmap; suspend fun close(); companion object { suspend fun open(file: File): PdfPages } }`
 
-- [ ] `PdfRenderer` opens one page at a time, so `render` runs under a mutex on a background thread. Keep at most 3 rendered pages, and no side over 4,096 pixels.
-- [ ] Pinch to zoom, re-rendering sharply when the gesture ends.
-- [ ] Password-protected and damaged files are refused on import, each with its own message.
-- [ ] Emulator tests: `rendersFixturePdf`; `reopensAtSamePage`; `refusesProtectedPdf`; `refusesDamagedPdf`. Test PDFs are generated, not downloaded.
+- [x] `PdfRenderer` opens one page at a time, so `render` runs under a mutex on a background thread. Keep only the rendered pages on screen and the next one, and no side over 4,096 pixels.
+- [x] Pinch to zoom, re-rendering sharply when the gesture ends.
+- [x] Password-protected and damaged files are refused on import, each with its own message.
+- [x] Emulator tests: `rendersFixturePdf`; `reopensAtSamePage`; `refusesProtectedPdf`; `refusesDamagedPdf`. Test PDFs are generated, not downloaded.
 
 ### Task 1.7: Bottom screen, speed and stage 1 build
 

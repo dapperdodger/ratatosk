@@ -1,7 +1,10 @@
 package app.ratatosk.reader
 
+import android.graphics.pdf.PdfDocument
+import android.os.SystemClock
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -10,8 +13,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
 import app.ratatosk.MainActivity
 import app.ratatosk.TestLibrary
+import app.ratatosk.data.Kind
 import app.ratatosk.data.Place
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -35,11 +40,11 @@ class ReaderTest {
         compose.waitForIdle()
     }
 
-    @Before fun setUp() = TestLibrary.empty()
-    @After fun tearDown() {
+    @Before fun setUp() {
         TestLibrary.empty()
         runBlocking { app.settings.setFontSp(13) }
     }
+    @After fun tearDown() = TestLibrary.empty()
 
     @Test fun reopensTheLastGuideAtTheSamePlace() {
         val id = TestLibrary.add("Walkthrough", text("A"))
@@ -66,6 +71,49 @@ class ReaderTest {
             scrollTo(700)
             // The app is still open, so a crash or a flat battery now would lose nothing.
             compose.waitUntil(5_000) { place(id).unit == 700 }
+        }
+    }
+
+    @Test fun savesThePlaceAfterTheTextSizeChanged() {
+        val id = TestLibrary.add("Walkthrough", text("A"))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitFor("Walkthrough")
+            compose.onNodeWithText("Walkthrough").performClick()
+            waitFor("A line 0.")
+            compose.onNodeWithContentDescription("Bigger text").performClick()
+            compose.waitForIdle()
+            scrollTo(700)
+            compose.waitUntil(5_000) { place(id).unit == 700 }
+        }
+    }
+
+    @Test fun savesThePlaceInPdfAndHtml() {
+        val pdf = TestLibrary.add("Manual", Kind.PDF) { file ->
+            val pdf = PdfDocument()
+            repeat(20) { pdf.finishPage(pdf.startPage(PdfDocument.PageInfo.Builder(300, 400, it + 1).create())) }
+            file.outputStream().use(pdf::writeTo)
+            pdf.close()
+        }
+        val html = TestLibrary.add("Web page", "<p>Words</p>".repeat(500), Kind.HTML)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitFor("Manual")
+            compose.onNodeWithText("Manual").performClick()
+            compose.waitUntilAtLeastOneExists(hasContentDescription("Page 1 of 20"), 10_000)
+            scrollTo(12)
+            compose.waitUntil(5_000) { place(pdf).unit == 12 }
+            compose.onNodeWithContentDescription("Back").performClick()
+            waitFor("Web page")
+            compose.onNodeWithText("Web page").performClick()
+            compose.waitUntilDoesNotExist(hasText("Manual"), 10_000)
+            // The page may not be there yet for the first swipe, so it is repeated now and then.
+            var nextSwipe = 0L
+            compose.waitUntil(20_000) {
+                if (SystemClock.uptimeMillis() > nextSwipe) {
+                    InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input swipe 500 1500 500 700 200").close()
+                    nextSwipe = SystemClock.uptimeMillis() + 3_000
+                }
+                place(html).offset > 0f
+            }
         }
     }
 
