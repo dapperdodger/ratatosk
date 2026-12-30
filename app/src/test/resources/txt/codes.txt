@@ -1,0 +1,112 @@
+Made-up Cave
+A guide
+
+============================================================
+Contents
+============================================================
+
+  Introduction ............ [INT1]
+  Walkthrough ............. [WLK1]
+    The Old Well .......... [WLK2]
+  Items ................... [ITM1]
+
+------------------------------------------------------------
+Introduction [INT1]
+------------------------------------------------------------
+
+There is a lantern on the shelf (NPC) by the door.
+Talk to the miller, who asks for three sacks of flour.
+Go past the old well and turn left at the fence.
+Push the crate onto the plate to open the gate.
+The bridge is out, so take the lower path instead.
+The bridge is out, so take the lower path instead.
+There is a lantern on the shelf (NPC) by the door.
+Go past the old well and turn left at the fence.
+Go past the old well and turn left at the fence.
+
+Go past the old well and turn left at the fence.
+The bridge is out, so take the lower path instead.
+Save here. The next room has no way back.
+Talk to the miller, who asks for three sacks of flour.
+You need 40 coins for the rope, so sell the spare lamp.
+You need 40 coins for the rope, so sell the spare lamp.
+Go past the old well and turn left at the fence.
+There is a lantern on the shelf (NPC) by the door.
+Save here. The next room has no way back.
+
+For the shelf, see [WLK2] and [ITM1].
+
+------------------------------------------------------------
+Walkthrough [WLK1]
+------------------------------------------------------------
+
+Save here. The next room has no way back.
+Talk to the miller, who asks for three sacks of flour.
+Talk to the miller, who asks for three sacks of flour.
+You need 40 coins for the rope, so sell the spare lamp.
+There is a lantern on the shelf (NPC) by the door.
+You need 40 coins for the rope, so sell the spare lamp.
+Go past the old well and turn left at the fence.
+Talk to the miller, who asks for three sacks of flour.
+There is a lantern on the shelf (NPC) by the door.
+
+Go past the old well and turn left at the fence.
+You need 40 coins for the rope, so sell the spare lamp.
+Push the crate onto the plate to open the gate.
+You need 40 coins for the rope, so sell the spare lamp.
+Talk to the miller, who asks for three sacks of flour.
+You need 40 coins for the rope, so sell the spare lamp.
+Talk to the miller, who asks for three sacks of flour.
+There is a lantern on the shelf (NPC) by the door.
+There is a lantern on the shelf (NPC) by the door.
+
+------------------------------------------------------------
+The Old Well [WLK2]
+------------------------------------------------------------
+
+Talk to the miller, who asks for three sacks of flour.
+Talk to the miller, who asks for three sacks of flour.
+Push the crate onto the plate to open the gate.
+You need 40 coins for the rope, so sell the spare lamp.
+Push the crate onto the plate to open the gate.
+You need 40 coins for the rope, so sell the spare lamp.
+You need 40 coins for the rope, so sell the spare lamp.
+Talk to the miller, who asks for three sacks of flour.
+Go past the old well and turn left at the fence.
+
+You need 40 coins for the rope, so sell the spare lamp.
+Save here. The next room has no way back.
+Talk to the miller, who asks for three sacks of flour.
+Push the crate onto the plate to open the gate.
+The bridge is out, so take the lower path instead.
+Save here. The next room has no way back.
+There is a lantern on the shelf (NPC) by the door.
+There is a lantern on the shelf (NPC) by the door.
+There is a lantern on the shelf (NPC) by the door.
+
+------------------------------------------------------------
+Items [ITM1]
+------------------------------------------------------------
+
+The bridge is out, so take the lower path instead.
+Talk to the miller, who asks for three sacks of flour.
+Go past the old well and turn left at the fence.
+You need 40 coins for the rope, so sell the spare lamp.
+You need 40 coins for the rope, so sell the spare lamp.
+Save here. The next room has no way back.
+You need 40 coins for the rope, so sell the spare lamp.
+Talk to the miller, who asks for three sacks of flour.
+Go past the old well and turn left at the fence.
+
+Talk to the miller, who asks for three sacks of flour.
+Save here. The next room has no way back.
+Push the crate onto the plate to open the gate.
+Talk to the miller, who asks for three sacks of flour.
+You need 40 coins for the rope, so sell the spare lamp.
+You need 40 coins for the rope, so sell the spare lamp.
+Save here. The next room has no way back.
+There is a lantern on the shelf (NPC) by the door.
+The bridge is out, so take the lower path instead.
+
+The rope from [WLK2] also works here.
+
