@@ -10,6 +10,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import app.ratatosk.data.Place
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 
 /** Where a guide shown as a list is scrolled to, as a line or page and how far into it, so it means the same at any text size. */
@@ -38,7 +41,12 @@ class ListPlace(start: Place) {
     internal suspend fun settle() {
         val offset = pending ?: return
         val top = snapshotFlow { list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == list.firstVisibleItemIndex } }.first { it != null }!!
-        list.scrollToItem(top.index, (offset * top.size).roundToInt())
+        try {
+            list.scrollToItem(top.index, (offset * top.size).roundToInt())
+        } catch (_: CancellationException) {
+            // A touch takes over, which is fine. Leaving the screen, or a new list, is not a reason to forget the place.
+            currentCoroutineContext().ensureActive()
+        }
         pending = null
     }
 

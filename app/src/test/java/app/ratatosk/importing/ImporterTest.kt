@@ -94,6 +94,10 @@ class ImporterTest {
         assertFails(R.string.import_no_text, file("a.html", "<html><script>app()</script><div></div>".toByteArray()))
     }
 
+    @Test fun hugeHtmlIsRefusedSooner() = runBlocking {
+        assertFails(R.string.import_too_big, file("a.html", ("<html>" + "<p>a</p>".repeat(700_000)).toByteArray()))
+    }
+
     /** Opening it would run out of memory, and the app would do so again at every launch. */
     @Test fun hugeTextIsRefused() = runBlocking {
         assertFails(R.string.import_too_big, file("a.txt") {

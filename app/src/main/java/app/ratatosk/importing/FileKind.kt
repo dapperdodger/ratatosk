@@ -18,5 +18,5 @@ fun fileKind(name: String, head: ByteArray): Kind? {
 private fun notText(c: Char) = c < ' ' && c !in "\t\n\u000B\u000C\r\u001A\u001B"
 
 /** An HTML tag after nothing but a byte order mark, spaces, an XML header and comments. */
-private val HTML_START = Regex("""\A(?:\uFEFF|\u00EF\u00BB\u00BF)?\s*(?:<\?xml[^>]*>\s*)?(?:<!--.*?-->\s*)*<(?:!doctype\s+html|html)\b""",
+private val HTML_START = Regex("""\A(?:\uFEFF|\u00EF\u00BB\u00BF)?\s*(?:<\?xml[^>]*>\s*)?(?><!--(?:(?!-->).)*+-->\s*)*+<(?:!doctype\s+html|html)\b""",
     setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))

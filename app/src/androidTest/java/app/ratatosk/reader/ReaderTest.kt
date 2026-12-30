@@ -125,9 +125,10 @@ class ReaderTest {
             compose.waitUntilDoesNotExist(hasText("Manual"), 10_000)
             // The page may not be there yet for the first swipe, so it is repeated now and then.
             var nextSwipe = 0L
+            val swipeUp = app.resources.displayMetrics.run { "input swipe ${widthPixels / 2} ${heightPixels * 3 / 4} ${widthPixels / 2} ${heightPixels * 2 / 5} 200" }
             compose.waitUntil(20_000) {
                 if (SystemClock.uptimeMillis() > nextSwipe) {
-                    InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input swipe 500 1500 500 700 200").close()
+                    InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(swipeUp).close()
                     nextSwipe = SystemClock.uptimeMillis() + 3_000
                 }
                 place(html).offset > 0f

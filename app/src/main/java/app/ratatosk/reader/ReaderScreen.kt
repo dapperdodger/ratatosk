@@ -18,6 +18,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.ratatosk.R
 import app.ratatosk.RatatoskApp
+import app.ratatosk.attempt
 import app.ratatosk.data.Guide
 import app.ratatosk.data.Kind
 import app.ratatosk.data.Place
@@ -37,7 +38,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private sealed interface Loaded {
@@ -97,7 +97,7 @@ fun ReaderScreen(app: RatatoskApp, guideId: Long, prefs: Prefs, back: () -> Unit
 
 @Composable
 private fun ReaderBar(app: RatatoskApp, title: String, prefs: Prefs, back: () -> Unit) = TopBar(title, back) {
-    fun setFont(sp: Int) { app.scope.launch { app.settings.setFontSp(sp) } }
+    fun setFont(sp: Int) { app.scope.attempt { app.settings.setFontSp(sp) } }
     IconAction(R.drawable.ic_text_smaller, R.string.smaller_text) { setFont(prefs.fontSp - 2) }
     IconAction(R.drawable.ic_text_bigger, R.string.bigger_text) { setFont(prefs.fontSp + 2) }
     var open by remember { mutableStateOf(false) }
@@ -106,7 +106,7 @@ private fun ReaderBar(app: RatatoskApp, title: String, prefs: Prefs, back: () ->
         DropdownMenu(open, { open = false }) {
             MenuItem(if (prefs.wrap) R.string.unwrap_lines else R.string.wrap_lines) {
                 open = false
-                app.scope.launch { app.settings.setWrap(!prefs.wrap) }
+                app.scope.attempt { app.settings.setWrap(!prefs.wrap) }
             }
         }
     }
@@ -115,7 +115,7 @@ private fun ReaderBar(app: RatatoskApp, title: String, prefs: Prefs, back: () ->
 /** Saves the place at most every half second while it changes, when the app is paused, and on leaving the guide. */
 @Composable
 private fun KeepPlace(app: RatatoskApp, guideId: Long, place: () -> Place) {
-    fun save() { val now = place(); app.scope.launch { app.library.savePlace(guideId, now) } }
+    fun save() { val now = place(); app.scope.attempt { app.library.savePlace(guideId, now) } }
     LaunchedEffect(guideId) {
         snapshotFlow(place).drop(1).conflate().collect {
             save()

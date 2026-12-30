@@ -30,6 +30,12 @@ class TxtDocumentTest {
 
     @Test fun knowsTheWidestLine() = assertEquals(9, TxtDocument.decode("abc\na\tb\n".toByteArray()).widest)
 
+    @Test fun wideCharactersCountTwice() {
+        assertEquals(6, TxtDocument.decode("あ洞！\nabc".toByteArray()).widest)
+        assertEquals(6, TxtDocument.decode("한★😀".toByteArray()).widest)
+        assertEquals(5, TxtDocument.decode("┌─┐▒é".toByteArray()).widest)
+    }
+
     @Test fun splitsVeryLongLines() {
         val text = "It is a secret to everybody. ".repeat(72_000)
         val lines = lines(text)

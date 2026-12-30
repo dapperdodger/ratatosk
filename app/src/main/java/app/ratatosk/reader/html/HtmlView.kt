@@ -21,6 +21,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
@@ -55,15 +57,24 @@ class HtmlState(start: Place) {
 
 @Composable
 fun HtmlView(body: String, state: HtmlState, fontSp: Int, wrap: Boolean) {
-    var gone by remember(body) { mutableStateOf(false) }
-    if (gone) return Notice(R.string.guide_not_shown)
+    // Android may stop the web view's process to free memory, for a game for example. Then the guide is loaded again.
+    // If it stops twice within half a minute, the guide itself is probably too much.
+    var stops by remember(body) { mutableIntStateOf(0) }
+    var lastStop by remember(body) { mutableLongStateOf(0) }
+    var failed by remember(body) { mutableStateOf(false) }
+    if (failed) return Notice(R.string.guide_not_shown)
 
     val colors = MaterialTheme.colorScheme
     val css = css(colors.background, colors.onBackground, colors.primary, wrap)
     val zoom = (100f * fontSp / Prefs().fontSp * LocalDensity.current.fontScale).roundToInt()
-    key(body, state) {
+    key(body, state, stops) {
         AndroidView(
-            factory = { GuideWebView(it, body, state) { gone = true } },
+            factory = { GuideWebView(it, body, state) {
+                    val now = SystemClock.elapsedRealtime()
+                    if (stops > 0 && now - lastStop < 30_000) failed = true
+                    lastStop = now
+                    stops++
+                } },
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),
             onRelease = { it.destroy() },
             update = {
@@ -104,6 +115,7 @@ internal fun ownFile(address: Uri): String? =
 private class GuideWebView(context: Context, private val body: String, private val state: HtmlState, onGone: () -> Unit) : WebView(context) {
     private var css = ""
     private var loaded = false
+    private var byShare = true
 
     /** The height before a change, and when the hold and the current height began. */
     private var oldRange = 0
@@ -134,6 +146,8 @@ private class GuideWebView(context: Context, private val body: String, private v
 
             /** Without this, a guide that is too much for the web view would close the app, at every launch. */
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                loaded = false
+                state.settled = false
                 onGone()
                 return true
             }
@@ -151,7 +165,7 @@ private class GuideWebView(context: Context, private val body: String, private v
             alpha = 0f
             loadUrl(HOME)
         } else if (zoomed && loaded) {
-            hold()
+            hold(byShare = false)
         }
     }
 
@@ -167,8 +181,12 @@ private class GuideWebView(context: Context, private val body: String, private v
     private fun ok(type: String, text: String) = WebResourceResponse(type, "utf-8", 200, "OK",
         mapOf("Content-Security-Policy" to "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'"), text.byteInputStream())
 
-    /** Keeps the same share of the guide at the top until its height has stopped changing. */
-    private fun hold() {
+    /**
+     * Waits until the guide's height has stopped changing. Meanwhile the same share of it is kept at the top, or, after
+     * a text size change, the web view itself keeps the same text there, which is more exact.
+     */
+    private fun hold(byShare: Boolean = true) {
+        this.byShare = byShare
         state.settled = false
         oldRange = range
         heldSince = SystemClock.uptimeMillis()
@@ -186,16 +204,23 @@ private class GuideWebView(context: Context, private val body: String, private v
                 range = current
                 sameSince = now
             }
-            scrollTo(0, (state.share * range).roundToInt().coerceIn(0, (range - height).coerceAtLeast(0)))
+            if (byShare) scrollTo(0, (state.share * range).roundToInt().coerceIn(0, (range - height).coerceAtLeast(0)))
             alpha = 1f
-            if (range != oldRange && now - sameSince > 300 || now - heldSince > 2_000) state.settled = true
+            if (range != oldRange && now - sameSince > 300 || now - heldSince > 2_000) settle()
             else postOnAnimation(this)
         }
     }
 
+    private fun settle() {
+        state.settled = true
+        if (!byShare) noteShare()
+    }
+
+    private fun noteShare() { state.share = (scrollY.toFloat() / computeVerticalScrollRange().coerceAtLeast(1)).coerceIn(0f, 1f) }
+
     override fun onScrollChanged(left: Int, top: Int, oldLeft: Int, oldTop: Int) {
         super.onScrollChanged(left, top, oldLeft, oldTop)
-        if (state.settled) state.share = (top.toFloat() / computeVerticalScrollRange().coerceAtLeast(1)).coerceIn(0f, 1f)
+        if (state.settled) noteShare()
     }
 
     override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
@@ -205,7 +230,7 @@ private class GuideWebView(context: Context, private val body: String, private v
 
     @SuppressLint("ClickableViewAccessibility") // Only watches; clicks are handled as usual.
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (loaded && event.actionMasked == MotionEvent.ACTION_DOWN) state.settled = true
+        if (loaded && event.actionMasked == MotionEvent.ACTION_DOWN && !state.settled) settle()
         return super.onTouchEvent(event)
     }
 }

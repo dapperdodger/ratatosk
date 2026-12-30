@@ -19,22 +19,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import app.ratatosk.R
 import app.ratatosk.importing.ImportModel
 
 /** Whatever an import needs to show, over the current screen. */
 @Composable
-fun ImportDialog(imports: ImportModel, games: List<String>) = when (val state = imports.state) {
+fun ImportDialog(imports: ImportModel, games: @Composable () -> List<String>) = when (val state = imports.state) {
     ImportModel.State.Idle -> {}
-    ImportModel.State.Working -> AlertDialog({}, {}, text = { Text(stringResource(R.string.importing)) })
+    ImportModel.State.Reading -> AlertDialog(
+        onDismissRequest = imports::close,
+        properties = StaysOpen,
+        text = { Text(stringResource(R.string.importing)) },
+        confirmButton = { TextButton(imports::close) { Text(stringResource(R.string.cancel)) } },
+    )
+    ImportModel.State.Saving -> {}
     is ImportModel.State.Naming ->
-        NamesDialog(stringResource(R.string.import_title), state.guide.game, state.guide.title, games, imports::close, imports::save)
+        NamesDialog(stringResource(R.string.import_title), state.guide.game, state.guide.title, games(), imports::close, imports::save)
     is ImportModel.State.Message -> AlertDialog(
         onDismissRequest = imports::close,
         text = { Text(stringResource(state.text)) },
         confirmButton = { TextButton(imports::close) { Text(stringResource(R.string.ok)) } },
     )
 }
+
+/** A tap beside the dialog, perhaps meant to hide the keyboard, doesn't throw away what was typed. */
+private val StaysOpen = DialogProperties(dismissOnClickOutside = false)
 
 /** Asks for the game and guide names. Both are needed. Suggests [games] while typing. */
 @Composable
@@ -46,6 +56,7 @@ fun NamesDialog(
     var newTitle by rememberSaveable { mutableStateOf(title) }
     AlertDialog(
         onDismissRequest = cancel,
+        properties = StaysOpen,
         title = { Text(heading) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {

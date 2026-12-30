@@ -77,7 +77,7 @@ class Importer(
                 while (count >= 0) {
                     ensureActive()
                     total += count
-                    if (kind != Kind.PDF && total > LONGEST_TEXT) return@withContext ImportResult.Failed(R.string.import_too_big)
+                    if (total > longest(kind)) return@withContext ImportResult.Failed(R.string.import_too_big)
                     hash.update(buffer, 0, count)
                     out.write(buffer, 0, count)
                     count = reading { it.read(buffer) }
@@ -122,8 +122,13 @@ class Importer(
     private companion object {
         const val HEAD = 64 * 1024
 
-        /** Far more than any real guide. Text is read into memory whole, so there has to be a limit. */
-        const val LONGEST_TEXT = 20L * 1024 * 1024
+        /** Far more than any real guide. Text is read into memory whole, and cleaning HTML takes several times its size. */
+        fun longest(kind: Kind) = when (kind) {
+            Kind.TXT -> 20L * 1024 * 1024
+            Kind.HTML -> 5L * 1024 * 1024
+            Kind.PDF -> Long.MAX_VALUE
+        }
+
         val CHARSET = Regex("""charset\s*=\s*["']?([\w-]+)""", RegexOption.IGNORE_CASE)
     }
 }

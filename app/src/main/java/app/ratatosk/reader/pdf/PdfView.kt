@@ -1,8 +1,7 @@
 package app.ratatosk.reader.pdf
 
-import android.graphics.Bitmap
 import android.util.Size
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -12,7 +11,6 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -33,27 +31,34 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.ratatosk.R
 import app.ratatosk.reader.ListPlace
 import app.ratatosk.ui.Notice
 import java.io.File
 import java.io.IOException
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /** The size of the page the guide opens at is needed first, to know how far down it to start. */
@@ -147,18 +152,51 @@ private fun Pages(pdf: OpenPdf, state: ListPlace) = BoxWithConstraints(Modifier.
                 layout(width, pages.height) { pages.place(-zoom.left.roundToInt(), 0) }
             },
     ) {
-        items(pdf.pages.count) { Page(pdf, it, (width * zoom.sharp).roundToInt(), Modifier.padding(bottom = 8.dp * zoom.scale)) }
+        items(pdf.pages.count) { Page(pdf, list, it, (width * zoom.sharp).roundToInt(), Modifier.padding(bottom = 8.dp * zoom.scale)) }
     }
 }
 
+/** Part of a page, and where it goes, as shares of the page's height. */
+private class Strip(val picture: ImageBitmap, val top: Float, val height: Float)
+
 @Composable
-private fun Page(pdf: OpenPdf, page: Int, widthPx: Int, modifier: Modifier) {
+private fun Page(pdf: OpenPdf, list: LazyListState, page: Int, widthPx: Int, modifier: Modifier) {
     val size by produceState(pdf.startPage, page) { value = pdf.pages.size(page) }
-    var picture by remember(page) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(page, widthPx) { picture = pdf.pages.render(page, widthPx) }
+    // A page more than 40 times as tall as it's wide is squashed, because layouts have a limit.
+    val ratio = (size.height.toFloat() / size.width).coerceAtMost(40f)
+    var strips by remember(page) { mutableStateOf(emptyMap<Int, Strip>()) }
+    LaunchedEffect(page, widthPx, size) {
+        val full = widthPx.coerceIn(1, PdfPages.WIDEST).toFloat() * size.height / size.width
+        val last = (ceil(full / PdfPages.STRIP).toInt() - 1).coerceAtLeast(0)
+        var ready = emptyMap<Int, Strip>()
+        snapshotFlow { list.visiblePart(page) }
+            .map { (it.start * full / PdfPages.STRIP).toInt().coerceIn(0, last)..(it.endInclusive * full / PdfPages.STRIP).toInt().coerceIn(0, last) }
+            .distinctUntilChanged()
+            .collectLatest { wanted ->
+                ready = ready.filterKeys { it in wanted }
+                for (strip in wanted) if (strip !in ready) {
+                    val picture = pdf.pages.render(page, widthPx, strip)
+                    ready = ready + (strip to Strip(picture.asImageBitmap(), strip * PdfPages.STRIP / full, picture.height / full))
+                }
+                // Until now the old strips stay, so that nothing flashes when zooming.
+                strips = ready
+            }
+    }
 
     val label = stringResource(R.string.page_of, page + 1, pdf.pages.count)
-    Box(modifier.fillMaxWidth().aspectRatio(size.width.toFloat() / size.height).background(Color.White).semantics { contentDescription = label }) {
-        picture?.let { Image(remember(it) { it.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
+    Canvas(modifier.fillMaxWidth().aspectRatio(1 / ratio).background(Color.White).semantics { contentDescription = label }) {
+        for (strip in strips.values) {
+            val top = (strip.top * this.size.height).roundToInt()
+            val bottom = ((strip.top + strip.height) * this.size.height).roundToInt()
+            drawImage(strip.picture, dstOffset = IntOffset(0, top), dstSize = IntSize(this.size.width.roundToInt(), bottom - top))
+        }
     }
+}
+
+/** The part of a page on screen, and half a screen above and below, as shares of its height. The top, if it's not on screen yet. */
+private fun LazyListState.visiblePart(page: Int): ClosedFloatingPointRange<Float> {
+    val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == page } ?: return 0f..0f
+    val spare = layoutInfo.viewportSize.height / 2
+    val height = item.size.coerceAtLeast(1).toFloat()
+    return ((-item.offset - spare) / height).coerceIn(0f, 1f)..((layoutInfo.viewportSize.height - item.offset + spare) / height).coerceIn(0f, 1f)
 }

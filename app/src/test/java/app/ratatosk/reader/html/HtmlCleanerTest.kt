@@ -48,6 +48,12 @@ class HtmlCleanerTest {
         clean("""<a href="#cave">To heading</a><a href="#spot">To spot</a><a href="#none">Nowhere</a><h2 id="cave">Cave</h2><a name="spot"></a><p id="other">Spot</p>"""),
     )
 
+    /** The usual markup of wiki pages. */
+    @Test fun linksToRemovedTagsStillWork() = assertEquals(
+        """<a href="#t-1">Boss</a><h2 id="r-1"><a id="t-1"></a>Boss</h2>""",
+        clean("""<a href="#Boss">Boss</a><h2><span class="mw-headline" id="Boss">Boss</span></h2>"""),
+    )
+
     @Test fun cleaningTwiceChangesNothing() {
         val once = clean("""<a href="#cave">Go</a><a href="#s">Go</a><h2 id="cave">Cave</h2><p id="s">Spot</p>""")
         assertEquals(once, clean(once))

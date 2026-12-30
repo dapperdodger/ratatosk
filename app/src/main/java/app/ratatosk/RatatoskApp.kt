@@ -1,6 +1,8 @@
 package app.ratatosk
 
+import android.app.ActivityManager
 import android.app.Application
+import android.app.ApplicationExitInfo
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
@@ -14,7 +16,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 /** Holds the few things that live as long as the app does. */
 class RatatoskApp : Application() {
@@ -36,6 +37,20 @@ class RatatoskApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        cleanedUp = scope.launch { library.cleanUp() }
+        cleanedUp = scope.attempt { library.cleanUp() }
+    }
+
+    private var crashChecked = false
+
+    /**
+     * Whether the app closed because of a crash, the first time this is asked after a launch.
+     * If the last guide is what crashes it, opening that guide again at every launch would lock people out of their library.
+     */
+    fun justCrashed(): Boolean {
+        if (crashChecked) return false
+        crashChecked = true
+        val last = getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 10)
+            .firstOrNull { it.processName == packageName }
+        return last?.reason in setOf(ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR)
     }
 }

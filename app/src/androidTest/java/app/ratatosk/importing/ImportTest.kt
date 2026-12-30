@@ -86,6 +86,19 @@ class ImportTest {
 
     @Test fun refusesDamagedPdf() = refuses("damaged.pdf", "This PDF is damaged and can't be opened. Download it again, then import that.")
 
+    /** Such as a cloud file on a bad connection. */
+    @Test fun aSlowImportCanBeCancelled() {
+        pick("slow.txt")
+        waitFor("Importing…")
+        compose.onNodeWithText("Cancel").performClick()
+        waitFor("Import a file")
+        pick("Zelda - Text.txt")
+        waitFor("Save")
+        compose.onNodeWithText("Cancel").performClick()
+        waitFor("Import a file")
+        assertEquals(0, TestLibrary.shelves().size)
+    }
+
     @Test fun aBadFileSaysWhatToDo() {
         pick("nothing.empty")
         waitFor("This file is empty. Choose another one.")

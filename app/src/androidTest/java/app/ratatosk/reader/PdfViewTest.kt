@@ -2,6 +2,8 @@ package app.ratatosk.reader
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import androidx.activity.ComponentActivity
@@ -71,7 +73,37 @@ class PdfViewTest {
     @Test fun hugePagesStayWithinTheLimit() {
         write(2) { if (it == 0) 100 to 2_000 else 2_000 to 100 }
         pages {
-            for (page in 0..1) it.render(page, 9_000).run { assertTrue("$width x $height", width in 1..4_096 && height in 1..4_096) }
+            for (page in 0..1) it.render(page, 9_000).run { assertTrue("$width x $height", width in 1..4_096 && height in 1..PdfPages.STRIP) }
+        }
+    }
+
+    /** Tools that save a web page as a PDF often make one very tall page. */
+    private fun writeTall() {
+        val pdf = PdfDocument()
+        val page = pdf.startPage(PdfDocument.PageInfo.Builder(600, 14_000, 1).create())
+        page.canvas.drawRect(0f, 13_300f, 600f, 13_600f, Paint().apply { color = Color.BLUE })
+        pdf.finishPage(page)
+        file.outputStream().use(pdf::writeTo)
+        pdf.close()
+    }
+
+    @Test fun tallPagesAreDrawnInSharpStrips() {
+        writeTall()
+        pages {
+            // 1200 wide makes the page 28,000 high. The bar starts at 26,600, in strip 12 of 2,048 high strips.
+            val strip = it.render(0, 1_200, 12)
+            assertEquals(1_200, strip.width)
+            assertEquals(Color.WHITE, strip.getPixel(600, 26_600 - 12 * PdfPages.STRIP - 10))
+            assertEquals(Color.BLUE, strip.getPixel(600, 26_600 - 12 * PdfPages.STRIP + 10))
+            assertEquals(28_000 - 13 * PdfPages.STRIP, it.render(0, 1_200, 13).height)
+        }
+    }
+
+    @Test fun tallPagesShowTheRightPart() {
+        writeTall()
+        show(Place(0, 0, 0.955f))
+        compose.waitUntil(10_000) {
+            compose.onRoot().captureToImage().asAndroidBitmap().let { it.getPixel(it.width / 2, 20) } == Color.BLUE
         }
     }
 

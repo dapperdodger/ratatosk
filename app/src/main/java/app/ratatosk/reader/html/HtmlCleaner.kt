@@ -58,14 +58,20 @@ object HtmlCleaner {
             it.id("r-${i + 1}")
             Heading(it.id(), it.text(), it.tagName().drop(1).toInt())
         }
-        var targets = 0
+        val targets = HashMap<Element, String>()
+        var count = 0
         for (link in page.select("a")) {
             val target = link.attr("href").takeIf { it.startsWith("#") }?.let { spots[it.drop(1)] ?: spots[decoded(it.drop(1))] }
             if (target == null) {
                 link.removeAttr("href")
             } else {
-                if (target.id().isEmpty()) target.id("t-${++targets}")
-                link.attr("href", "#${target.id()}")
+                val id = targets.getOrPut(target) {
+                    if (target.id().isNotEmpty()) return@getOrPut target.id()
+                    // If the target's own tag won't stay, such as a span, the ID goes on an empty link inside it.
+                    val spot = if (allowed.isSafeTag(target.tagName())) target else target.prependElement("a")
+                    "t-${++count}".also(spot::id)
+                }
+                link.attr("href", "#$id")
             }
         }
         page.select("a:not([href]):not([id])").unwrap()

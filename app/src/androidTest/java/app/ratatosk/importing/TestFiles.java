@@ -28,6 +28,7 @@ public class TestFiles extends ContentProvider {
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         String name = uri.getLastPathSegment();
         File file = new File(getContext().getCacheDir(), name);
+        if (name.equals("slow.txt")) android.os.SystemClock.sleep(6_000);
         try (FileOutputStream out = new FileOutputStream(file)) {
             if (name.equals("damaged.pdf")) {
                 out.write("%PDF-1.4\nThe rest of this file is missing".getBytes());

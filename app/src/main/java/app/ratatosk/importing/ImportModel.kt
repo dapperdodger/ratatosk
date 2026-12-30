@@ -21,7 +21,8 @@ import kotlinx.coroutines.launch
 class ImportModel(application: Application) : AndroidViewModel(application) {
     sealed interface State {
         data object Idle : State
-        data object Working : State
+        data object Reading : State
+        data object Saving : State
         class Naming(val guide: NewGuide) : State
         class Message(@StringRes val text: Int) : State
     }
@@ -38,7 +39,7 @@ class ImportModel(application: Application) : AndroidViewModel(application) {
 
     fun start(uri: Uri) {
         close()
-        state = State.Working
+        state = State.Reading
         job = viewModelScope.launch {
             state = when (val result = importer.read(uri)) {
                 is ImportResult.Ready -> State.Naming(result.guide)
@@ -53,7 +54,7 @@ class ImportModel(application: Application) : AndroidViewModel(application) {
 
     fun save(game: String, title: String) {
         val guide = (state as? State.Naming)?.guide ?: return
-        state = State.Working
+        state = State.Saving
         job = null
         viewModelScope.launch {
             // Runs in the app's own scope, so closing the screen can't stop it halfway.
@@ -72,6 +73,9 @@ class ImportModel(application: Application) : AndroidViewModel(application) {
             state = if (id != null) State.Idle else State.Message(R.string.import_no_space)
         }
     }
+
+    /** For renaming and deleting too, so that there is one place for messages. */
+    fun couldNotSave() { state = State.Message(R.string.not_saved) }
 
     fun noPicker() { state = State.Message(R.string.import_no_picker) }
 

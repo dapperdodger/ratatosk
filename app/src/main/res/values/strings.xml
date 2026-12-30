@@ -9,12 +9,13 @@
     <string name="import_title">Add guide</string>
     <string name="import_empty">This file is empty. Choose another one.</string>
     <string name="import_unsupported">Ratatosk can\'t open this kind of file. Choose a TXT, HTML or PDF file.</string>
-    <string name="import_too_big">This file is too big for a text guide. Choose one under 20 MB.</string>
+    <string name="import_too_big">This file is too big. Text guides can be up to 20 MB, and HTML guides up to 5 MB.</string>
     <string name="import_no_text">This page has no text in it. Save the guide as a TXT or PDF file, then import that.</string>
     <string name="import_pdf_locked">This PDF has a password. Save a copy without one, then import that.</string>
     <string name="import_pdf_damaged">This PDF is damaged and can\'t be opened. Download it again, then import that.</string>
     <string name="import_unreadable">This file couldn\'t be read. Copy it to this device, then try again.</string>
     <string name="import_no_space">The guide couldn\'t be saved. Free up some storage space, then try again.</string>
+    <string name="not_saved">That couldn\'t be saved. Free up some storage space, then try again.</string>
     <string name="import_no_picker">This device has no app for choosing files. Install a file manager, then try again.</string>
     <string name="import_already_here">You already have this guide, so it was opened instead of being added again.</string>
     <string name="ok">OK</string>

@@ -25,7 +25,7 @@ class SettingsTest {
         block(Settings(store)).also { job.cancelAndJoin() }
     }
 
-    @Test fun startsDarkUnwrappedAtSize14() = withSettings {
+    @Test fun startsDarkUnwrappedAtSize13() = withSettings {
         assertEquals(Prefs(fontSp = 13, dark = true, wrap = false, lastOpened = null), it.values.first())
     }
 

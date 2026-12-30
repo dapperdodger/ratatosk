@@ -21,6 +21,12 @@ class FileKindTest {
         assertEquals(Kind.TXT, kind("guide.txt", "<h1>Boss</h1>"))
     }
 
+    /** Used to take twice as long for each comment, so 40 never finished. */
+    @Test(timeout = 5_000) fun manyCommentsAreQuick() {
+        assertEquals(Kind.TXT, kind("guide.txt", "<!-- a -->\n".repeat(2_000) + "Hello"))
+        assertEquals(Kind.HTML, kind("guide.txt", "<!-- a -->\n".repeat(2_000) + "<html>"))
+    }
+
     @Test fun readableTextWhateverTheExtension() {
         assertEquals(Kind.TXT, kind("guide.txt", "Welcome!\r\n\tPress A\u000C"))
         assertEquals(Kind.TXT, kind("guide.faq", "Welcome!"))
