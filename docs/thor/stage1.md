@@ -24,4 +24,6 @@ Use a published test build, installed over the previous one. Have three guides r
 
 ## Results
 
-Not tested yet.
+2026-12-30, test builds 16 and 18, by Tim: everything on this list works.
+
+Found with build 16 and fixed in build 18: web pages saved by Chrome (`.mhtml`) opened as raw code.

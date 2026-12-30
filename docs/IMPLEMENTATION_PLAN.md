@@ -332,7 +332,7 @@ object HtmlCleaner { fun clean(html: String, images: Map<String, String> = empty
 
 - [x] S1 found that AYN's setting is enough. Add no code; put the steps in the README.
 - [x] Emulator test `opensTwoMegabyteGuide`: the first line is visible within 5 seconds. This is generous because emulators are slow; it only catches serious slowdowns.
-- [ ] **Thor:** the manual checklist, then Q1 to Q3 with a release build. If Q1 is missed, add a baseline profile and measure again.
+- [x] **Thor:** the manual checklist, then Q1 to Q3 with a release build. If Q1 is missed, add a baseline profile and measure again.
 
 ---
 
