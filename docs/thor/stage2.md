@@ -26,10 +26,10 @@ Test build 21, on 2026-12-30:
 | Check | Result |
 |---|---|
 | Update | Guides and places were still there |
-| Search | The keyboard opens, and the game keeps its controls. While typing, the guide jumped far away. Backspace sometimes only moved the cursor |
+| Search | The keyboard opens, and the game keeps its controls. While typing, the guide jumped far away. Backspace moved the cursor, but the deleted letters stayed on screen until something new was typed |
 | Contents | The chapters that it finds are right, but some guides show none, such as the Hackdex guidebook. Top and bottom were missing |
 | Bookmarks | Work |
 | Controller (since removed) | Nothing reaches the app, with focus lock on or off |
 | Speed | Smooth |
 
-Changed after this: typing only counts matches, and the guide moves when the search key or an arrow is tapped. Backspace also deletes a letter after a tapped suggestion. Chapters are found from a plain contents list. Contents has Top and Bottom. Controller scrolling was removed.
+Changed after this: typing only counts matches, and the guide moves when the search key or an arrow is tapped. Backspace also deletes a letter after a tapped suggestion. The letters that stay on screen could not be reproduced on an Android 13 emulator, with one or two screens. The search box now uses a newer kind of text field, to be checked on the Thor. Chapters are found from a plain contents list. Contents has Top and Bottom. Controller scrolling was removed.

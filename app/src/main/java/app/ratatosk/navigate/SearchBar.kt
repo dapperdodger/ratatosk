@@ -4,8 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,9 +16,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -38,10 +42,14 @@ import kotlinx.coroutines.launch
 fun SearchBar(finder: Finder, query: String, ready: Any?, onQuery: (String) -> Unit, close: () -> Unit) {
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
-    val field = remember { FocusRequester() }
+    val focused = remember { FocusRequester() }
+    // The older kind of text field, with a value and a callback, left deleted letters on the Thor's screen.
+    val field = rememberTextFieldState(query)
     val edits = remember { Query() }
+    val currentOnQuery by rememberUpdatedState(onQuery)
+    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect { currentOnQuery(it) } }
     val memory = rememberSaveable(saver = SearchMemory.Saver) { SearchMemory() }
-    LaunchedEffect(Unit) { if (query.isEmpty()) field.requestFocus() }
+    LaunchedEffect(Unit) { if (query.isEmpty()) focused.requestFocus() }
     LaunchedEffect(finder, query, ready) {
         delay(150) // Until typing pauses.
         if (!finder.knows(query)) finder.find(query, memory)
@@ -52,7 +60,8 @@ fun SearchBar(finder: Finder, query: String, ready: Any?, onQuery: (String) -> U
     fun step(forward: Boolean) {
         focus.clearFocus()
         scope.launch {
-            if (!finder.knows(query)) finder.find(query, memory)
+            val now = field.text.toString()
+            if (!finder.knows(now)) finder.find(now, memory)
             finder.step(forward)
         }
     }
@@ -61,11 +70,15 @@ fun SearchBar(finder: Finder, query: String, ready: Any?, onQuery: (String) -> U
         TopAppBar(
             title = {
                 TextField(
-                    query, { onQuery(edits.change(query, it)) }, Modifier.fillMaxWidth().focusRequester(field),
+                    field, Modifier.fillMaxWidth().focusRequester(focused),
                     placeholder = { Text(stringResource(R.string.search_hint), maxLines = 1) },
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    inputTransformation = {
+                        val new = asCharSequence().toString()
+                        if (edits.change(originalText.toString(), new) != new) replace(length - 1, length, "")
+                    },
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions { step(true) },
+                    onKeyboardAction = { step(true) },
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
                         focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
